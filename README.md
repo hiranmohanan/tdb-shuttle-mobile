@@ -94,5 +94,6 @@ Replace the `route` value in either platform's commands. Swap the two codes to r
 | `NLK-PTA` | Nirakkal → Pathanthitta | Empty list |
 | `ADR-PTA` | Adoor → Pathanthitta | Empty list |
 | `PMB-UNA` | Pamba → Unavailable | Fetch error with Retry |
+| `PMB-NOW` | Pampa → Nowhere | Trips load, but confirming always fails. Retry keeps the form values. |
 
 Run `flutter test test/trip_link_test.dart` to check link parsing, cold and warm starts, and Back navigation without a device.

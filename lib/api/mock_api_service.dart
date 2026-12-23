@@ -4,6 +4,15 @@ import '../features/trips/data/trip.dart';
 import 'api_service.dart';
 import 'mock_data.dart';
 
+typedef _BookingKey = ({String tripId, String name, String phone, int seats});
+
+_BookingKey _key(BookingRequest request) => (
+  tripId: request.tripId,
+  name: request.name.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase(),
+  phone: request.phone,
+  seats: request.seats,
+);
+
 class MockApiService implements ApiService {
   MockApiService({
     this.delay = const Duration(milliseconds: 175),
@@ -14,6 +23,8 @@ class MockApiService implements ApiService {
   final DateTime Function() _now;
   final _trips = <String, Trip>{};
   final _bookings = <String, Booking>{};
+  final _pending = <_BookingKey, Future<Booking>>{};
+  final _confirmed = <_BookingKey, Booking>{};
 
   // Check availability and commit each change synchronously after the delay.
   Future<T> _call<T>(T Function() action) => Future<T>.delayed(delay, action);
@@ -64,7 +75,21 @@ class MockApiService implements ApiService {
   }
 
   @override
-  Future<Booking> createBooking(BookingRequest request) => _call(() {
+  Future<Booking> createBooking(BookingRequest request) {
+    final key = _key(request);
+    // Share the in-flight operation across BLoCs and release it even on failure.
+    return _pending.putIfAbsent(
+      key,
+      () => _call(() => _reserve(key, request)).whenComplete(() {
+        _pending.remove(key);
+      }),
+    );
+  }
+
+  Booking _reserve(_BookingKey key, BookingRequest request) {
+    // A retry after a lost response must succeed even if the trip is now full.
+    final existing = _confirmed[key];
+    if (existing != null) return existing;
     final trip = _trips[request.tripId];
     if (trip == null) throw const ApiException('Unknown trip.');
     if (!trip.departure.isAfter(_now())) {
@@ -75,6 +100,12 @@ class MockApiService implements ApiService {
         BookingValidation.phone(request.phone) ??
         BookingValidation.seats(request.seats.toString(), trip.remainingSeats);
     if (error != null) throw ApiException(error);
+    if (trip.route.id == bookingFailureRoute.id ||
+        trip.route.id == bookingFailureRoute.reversed.id) {
+      throw const ApiException(
+        'Could not confirm your booking. No seats were reserved.',
+      );
+    }
     final booking = Booking(
       id: 'TDB${1001 + _bookings.length}',
       request: request,
@@ -83,8 +114,9 @@ class MockApiService implements ApiService {
     );
     _adjustSeats(trip, -request.seats);
     _bookings[booking.id] = booking;
+    _confirmed[key] = booking;
     return booking;
-  });
+  }
 
   @override
   Future<List<Booking>> getBookings(String phone) => _call(() {
@@ -107,6 +139,7 @@ class MockApiService implements ApiService {
     if (!booking.departure.isAfter(_now())) {
       throw const TripDepartedException();
     }
+    _confirmed.remove(_key(booking.request));
     _adjustSeats(_trips[booking.request.tripId]!, booking.request.seats);
     return _bookings[bookingId] = booking.cancel();
   });

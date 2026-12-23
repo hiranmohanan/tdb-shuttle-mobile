@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../bookings/bloc/booking_bloc.dart';
 import '../bookings/booking_form.dart';
-import '../bookings/data/booking.dart';
 import 'bloc/trip_bloc.dart';
 
 class TripsView extends StatelessWidget {
@@ -131,18 +130,18 @@ class TripsView extends StatelessWidget {
               trailing: FilledButton(
                 onPressed: booking.busy || trip.remainingSeats == 0
                     ? null
-                    : () async {
-                        final request = await showDialog<BookingRequest>(
+                    : () {
+                        final bookingBloc = context.read<BookingBloc>();
+                        showDialog<void>(
                           context: context,
-                          builder: (_) => BookingForm(trip: trip),
+                          barrierDismissible: false,
+                          builder: (_) => BlocProvider.value(
+                            value: bookingBloc,
+                            child: BookingForm(trip: trip),
+                          ),
                         );
-                        if (request != null && context.mounted) {
-                          context.read<BookingBloc>().add(
-                            BookingSubmitted(request),
-                          );
-                        }
                       },
-                child: booking.submittingTripId == trip.id
+                child: booking.busy && booking.submission?.tripId == trip.id
                     ? const SizedBox.square(
                         dimension: 18,
                         child: CircularProgressIndicator(

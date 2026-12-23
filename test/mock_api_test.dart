@@ -82,7 +82,7 @@ void main() {
         now: () => DateTime(2030),
       );
       final routes = await api.getRoutes();
-      expect(routes, hasLength(7));
+      expect(routes, hasLength(8));
       final route = routes.first;
       final day = DateTime(2030, 1, 2);
       final trip = (await api.getTrips(route.id, day)).first;
@@ -116,6 +116,60 @@ void main() {
       expect((await api.getBookings(phone)).single.cancelled, isTrue);
       expect(
         (await api.getTrips(route.id, day)).first.remainingSeats,
+        trip.capacity,
+      );
+    },
+  );
+
+  test('Concurrent submissions and retries share one active booking', () async {
+    final api = MockApiService(delay: Duration.zero, now: () => DateTime(2030));
+    final day = DateTime(2030, 1, 2);
+    final trip = (await api.getTrips('1', day)).first;
+    const phone = '+919876543210';
+    BookingRequest request(String name) => BookingRequest(
+      tripId: trip.id,
+      name: name,
+      phone: phone,
+      seats: trip.capacity,
+    );
+    final first = api.createBooking(request('Anu'));
+    final concurrent = api.createBooking(request(' anu '));
+    expect(identical(first, concurrent), isTrue);
+    final confirmed = await first;
+    expect(confirmed.request.name, 'Anu');
+    final replay = await api.createBooking(request('Anu'));
+    expect(replay.id, confirmed.id);
+    expect(await api.getBookings(phone), hasLength(1));
+    expect((await api.getTrips('1', day)).first.remainingSeats, 0);
+    await api.cancelBooking(confirmed.id);
+    final rebooked = await api.createBooking(request('Anu'));
+    expect(rebooked.id, isNot(confirmed.id));
+  });
+
+  test(
+    'Failed booking attempts never create a booking or take seats',
+    () async {
+      final api = MockApiService(
+        delay: Duration.zero,
+        now: () => DateTime(2030),
+      );
+      final day = DateTime(2030, 1, 2);
+      final trip = (await api.getTrips(bookingFailureRoute.id, day)).first;
+      final request = BookingRequest(
+        tripId: trip.id,
+        name: 'Anu',
+        phone: '+919876543210',
+        seats: 2,
+      );
+      for (var i = 0; i < 2; i++) {
+        await expectLater(
+          api.createBooking(request),
+          throwsA(isA<ApiException>()),
+        );
+      }
+      expect(await api.getBookings(request.phone), isEmpty);
+      expect(
+        (await api.getTrips(bookingFailureRoute.id, day)).first.remainingSeats,
         trip.capacity,
       );
     },

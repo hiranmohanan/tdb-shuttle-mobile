@@ -10,7 +10,7 @@ class BookingState {
     this.phone,
     this.bookings = const [],
     this.busy = false,
-    this.submittingTripId,
+    this.submission,
     this.message,
     this.changed = false,
     this.tripDeparted = false,
@@ -18,7 +18,7 @@ class BookingState {
   final String? phone;
   final List<Booking> bookings;
   final bool busy;
-  final String? submittingTripId;
+  final BookingRequest? submission;
   final String? message;
   final bool changed;
   final bool tripDeparted;
@@ -59,9 +59,7 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
         phone: state.phone,
         bookings: state.bookings,
         busy: true,
-        submittingTripId: event is BookingSubmitted
-            ? event.request.tripId
-            : null,
+        submission: event is BookingSubmitted ? event.request : null,
       ),
     );
     try {
@@ -75,6 +73,7 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
           final booking = await _repository.createBooking(request);
           emit(
             BookingState(
+              submission: request,
               phone: request.phone,
               bookings: [booking],
               message: 'Booking ${booking.id} confirmed.',
@@ -101,6 +100,7 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
         BookingState(
           phone: state.phone,
           bookings: state.bookings,
+          submission: event is BookingSubmitted ? event.request : null,
           tripDeparted:
               event is BookingSubmitted && error is TripDepartedException,
           message: error is ApiException ? error.message : 'Please try again.',

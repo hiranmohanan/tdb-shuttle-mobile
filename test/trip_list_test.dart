@@ -4,8 +4,8 @@ import 'package:tdb_shuttle_mobile/main.dart';
 
 void main() {
   Future<void> openTrips(WidgetTester tester) async {
-    // Fit all fourteen route directions in the dropdown.
-    await tester.binding.setSurfaceSize(const Size(430, 940));
+    // Fit all route directions in the dropdown.
+    await tester.binding.setSurfaceSize(const Size(430, 1050));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final today = DateUtils.dateOnly(DateTime.now());
     await tester.pumpWidget(ShuttleApp(now: () => today));
@@ -65,4 +65,39 @@ void main() {
     expect(find.text('Retry'), findsNothing);
     expect(find.text('Book'), findsWidgets);
   });
+
+  testWidgets(
+    'Nowhere shows slots and retains the draft through repeated failures',
+    (tester) async {
+      await openTrips(tester);
+      await selectRoute(tester, 'Pampa → Nowhere');
+      await tester.tap(find.text('Book').first);
+      await tester.pumpAndSettle();
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.at(0), 'Anu');
+      await tester.enterText(fields.at(1), '9876543210');
+      await tester.enterText(fields.at(2), '3');
+      for (final action in ['Confirm booking', 'Retry']) {
+        await tester.tap(find.text(action));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.text('Booking…'), findsOneWidget);
+        expect(find.byType(AlertDialog), findsOneWidget);
+        await tester.pump(const Duration(seconds: 2));
+        await tester.pumpAndSettle();
+        expect(find.text('Booking failed'), findsOneWidget);
+        expect(find.text('Retry'), findsOneWidget);
+        for (final value in ['Anu', '9876543210', '3']) {
+          expect(find.text(value), findsOneWidget);
+        }
+      }
+      await tester.tap(find.text('Back'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      await tester.tap(find.text('Book').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Anu'), findsNothing);
+      expect(find.text('Booking failed'), findsNothing);
+    },
+  );
 }
