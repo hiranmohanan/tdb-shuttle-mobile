@@ -6,18 +6,19 @@ import '../bookings/bookings_view.dart';
 import '../bookings/data/booking_repository.dart';
 import '../trips/bloc/trip_bloc.dart';
 import '../trips/data/trip_repository.dart';
+import '../trips/data/trip_link.dart';
 import '../trips/trips_view.dart';
 
 class HomePage extends StatelessWidget {
-  const HomePage({super.key});
+  const HomePage({super.key, this.link});
+  final TripLink? link;
 
   @override
   Widget build(BuildContext context) => MultiBlocProvider(
     providers: [
       BlocProvider(
-        create: (context) =>
-            TripBloc(context.read<TripRepository>())
-              ..add(const TripsRequested()),
+        create: (context) => TripBloc(context.read<TripRepository>())
+          ..add(TripsRequested(routeCode: link?.routeCode, date: link?.date)),
       ),
       BlocProvider(
         create: (context) => BookingBloc(context.read<BookingRepository>()),
@@ -59,7 +60,9 @@ class HomePage extends StatelessWidget {
         },
         child: Scaffold(
           appBar: AppBar(
-            leading: const Icon(Icons.directions_bus_rounded),
+            leading: ModalRoute.of(context)!.isFirst
+                ? const Icon(Icons.directions_bus_rounded)
+                : const BackButton(),
             title: const Text('Pilgrim Shuttle'),
             centerTitle: false,
             bottom: const TabBar(
