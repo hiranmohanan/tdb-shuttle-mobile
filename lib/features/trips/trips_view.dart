@@ -15,6 +15,7 @@ class TripsView extends StatelessWidget {
     final bloc = context.read<TripBloc>();
     final busy = context.select((BookingBloc b) => b.state.busy);
     final route = state.route;
+    final isToday = DateUtils.isSameDay(state.date, DateTime.now());
     final dates = MaterialLocalizations.of(context);
     return ListView(
       padding: const EdgeInsets.all(20),
@@ -70,25 +71,52 @@ class TripsView extends StatelessWidget {
             },
           ),
           const SizedBox(height: 20),
-          Text('Departures', style: Theme.of(context).textTheme.titleMedium),
+          Text(
+            isToday ? 'Today’s departures' : 'Scheduled departures',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
           const Divider(),
         ],
         if (state.loading)
           const LinearProgressIndicator()
         else if (state.error != null) ...[
-          Text(state.error!),
+          const SizedBox(height: 24),
+          Icon(
+            Icons.cloud_off_outlined,
+            size: 36,
+            color: Theme.of(context).colorScheme.error,
+          ),
+          const SizedBox(height: 12),
+          Text(state.error!, textAlign: TextAlign.center),
           TextButton(
             onPressed: () => bloc.add(const TripsRequested()),
             child: const Text('Retry'),
           ),
         ] else if (state.trips.isEmpty) ...[
-          const Text('No more departures today.'),
-          TextButton(
-            onPressed: () => bloc.add(
-              TripsRequested(date: DateUtils.addDaysToDate(DateTime.now(), 1)),
-            ),
-            child: const Text('Show tomorrow'),
+          const SizedBox(height: 24),
+          const Icon(Icons.event_busy_outlined, size: 36),
+          const SizedBox(height: 12),
+          Text(
+            isToday
+                ? 'No upcoming trips today'
+                : 'No trips available for this date',
+            style: Theme.of(context).textTheme.titleMedium,
+            textAlign: TextAlign.center,
           ),
+          const SizedBox(height: 4),
+          const Text(
+            'Choose another route or date.',
+            textAlign: TextAlign.center,
+          ),
+          if (isToday)
+            TextButton(
+              onPressed: () => bloc.add(
+                TripsRequested(
+                  date: DateUtils.addDaysToDate(DateTime.now(), 1),
+                ),
+              ),
+              child: const Text('Show tomorrow'),
+            ),
         ] else
           for (final trip in state.trips)
             ListTile(

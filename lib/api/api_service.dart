@@ -15,3 +15,7 @@ class ApiException implements Exception {
   @override
   String toString() => message;
 }
+
+class TripDepartedException extends ApiException {
+  const TripDepartedException() : super('This shuttle has already departed.');
+}

@@ -11,12 +11,14 @@ class BookingState {
     this.busy = false,
     this.message,
     this.changed = false,
+    this.tripDeparted = false,
   });
   final String? phone;
   final List<Booking> bookings;
   final bool busy;
   final String? message;
   final bool changed;
+  final bool tripDeparted;
 }
 
 sealed class BookingEvent {
@@ -85,6 +87,8 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
         BookingState(
           phone: state.phone,
           bookings: state.bookings,
+          tripDeparted:
+              event is BookingSubmitted && error is TripDepartedException,
           message: error is ApiException ? error.message : 'Please try again.',
         ),
       );

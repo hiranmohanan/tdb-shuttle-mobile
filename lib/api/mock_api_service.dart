@@ -1,4 +1,5 @@
 import '../features/bookings/data/booking.dart';
+import '../features/bookings/data/booking_validation.dart';
 import '../features/trips/data/trip.dart';
 import 'api_service.dart';
 import 'mock_data.dart';
@@ -28,15 +29,13 @@ class MockApiService implements ApiService {
           (r) => r.id == routeId,
           orElse: () => throw const ApiException('Unknown route.'),
         );
+    if (routeId == unavailableRoute.id ||
+        routeId == unavailableRoute.reversed.id) {
+      throw const ApiException('Unable to fetch trips for this route.');
+    }
     final result = <Trip>[];
-    for (final slot in departures) {
-      final time = DateTime(
-        date.year,
-        date.month,
-        date.day,
-        slot.hour,
-        slot.minute,
-      );
+    for (final slot in schedules[route.id] ?? const <ScheduledDeparture>[]) {
+      final time = slot.on(date);
       final id = '$routeId-${time.toIso8601String()}';
       result.add(
         _trips.putIfAbsent(
@@ -69,17 +68,13 @@ class MockApiService implements ApiService {
     final trip = _trips[request.tripId];
     if (trip == null) throw const ApiException('Unknown trip.');
     if (!trip.departure.isAfter(_now())) {
-      throw const ApiException('This shuttle has departed.');
+      throw const TripDepartedException();
     }
-    if (request.name.trim().isEmpty ||
-        !BookingRequest.validPhone(request.phone)) {
-      throw const ApiException('Enter a name and a 10-digit mobile number.');
-    }
-    if (request.seats < 1 || request.seats > trip.remainingSeats) {
-      throw ApiException(
-        'Seats available: ${trip.remainingSeats}. Check your seat count.',
-      );
-    }
+    final error =
+        BookingValidation.name(request.name) ??
+        BookingValidation.phone(request.phone) ??
+        BookingValidation.seats(request.seats.toString(), trip.remainingSeats);
+    if (error != null) throw ApiException(error);
     final booking = Booking(
       id: 'TDB${1001 + _bookings.length}',
       request: request,
@@ -93,9 +88,8 @@ class MockApiService implements ApiService {
 
   @override
   Future<List<Booking>> getBookings(String phone) => _call(() {
-    if (!BookingRequest.validPhone(phone)) {
-      throw const ApiException('Enter a 10-digit mobile number.');
-    }
+    final error = BookingValidation.phone(phone);
+    if (error != null) throw ApiException(error);
     return _bookings.values
         .where((b) => b.request.phone.trim() == phone.trim())
         .toList()
@@ -111,7 +105,7 @@ class MockApiService implements ApiService {
       throw const ApiException('Booking already cancelled.');
     }
     if (!booking.departure.isAfter(_now())) {
-      throw const ApiException('This shuttle has departed.');
+      throw const TripDepartedException();
     }
     _adjustSeats(_trips[booking.request.tripId]!, booking.request.seats);
     return _bookings[bookingId] = booking.cancel();
