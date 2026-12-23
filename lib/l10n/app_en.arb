@@ -137,5 +137,61 @@
   "unknownBooking": "Unknown booking.",
   "alreadyCancelled": "Booking already cancelled.",
   "alreadyDeparted": "This shuttle has already departed.",
-  "tryAgain": "Please try again."
+  "tryAgain": "Please try again.",
+  "chooseRoute": "Choose a shuttle route",
+  "chooseDate": "Choose travel date. Selected: {date}",
+  "@chooseDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "bookTrip": "Book seats on {route} at {time}",
+  "@bookTrip": {
+    "placeholders": {
+      "route": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "fullTrip": "No seats available on {route} at {time}",
+  "@fullTrip": {
+    "placeholders": {
+      "route": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelTrip": "Cancel booking {id} for {route}, {time}",
+  "@cancelTrip": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      },
+      "route": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "confirmCancel": "Confirm cancellation of booking {id}",
+  "@confirmCancel": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "closeBooking": "Close the booking form",
+  "reloadTrips": "Retry loading departures",
+  "retryBooking": "Retry booking these seats"
 }

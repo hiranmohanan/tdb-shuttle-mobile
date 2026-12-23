@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../l10n/localization.dart';
+import '../../widgets/action_hint.dart';
 import '../settings/bloc/language_bloc.dart';
 import '../bookings/bloc/booking_bloc.dart';
 import '../bookings/bookings_view.dart';
@@ -110,34 +111,38 @@ class HomePage extends StatelessWidget {
                                 )
                               else
                                 const Spacer(),
-                              PopupMenuButton<Locale>(
-                                tooltip: l.switchLanguage,
-                                icon: Icon(
-                                  Icons.translate,
-                                  color: colors.onPrimary,
+                              ActionHint(
+                                message: l.switchLanguage,
+                                child: PopupMenuButton<Locale>(
+                                  tooltip: '',
+                                  icon: Icon(
+                                    Icons.translate,
+                                    semanticLabel: l.switchLanguage,
+                                    color: colors.onPrimary,
+                                  ),
+                                  position: PopupMenuPosition.under,
+                                  onSelected: (locale) {
+                                    if (locale.languageCode == l.localeName) {
+                                      return;
+                                    }
+                                    ScaffoldMessenger.of(context)
+                                        .clearSnackBars();
+                                    context.read<LanguageBloc>().add(
+                                      LanguageSelected(locale),
+                                    );
+                                  },
+                                  itemBuilder: (_) => [
+                                    for (final language in const {
+                                      'en': 'English',
+                                      'ml': 'മലയാളം',
+                                    }.entries)
+                                      CheckedPopupMenuItem<Locale>(
+                                        value: Locale(language.key),
+                                        checked: l.localeName == language.key,
+                                        child: Text(language.value),
+                                      ),
+                                  ],
                                 ),
-                                position: PopupMenuPosition.under,
-                                onSelected: (locale) {
-                                  if (locale.languageCode == l.localeName) {
-                                    return;
-                                  }
-                                  ScaffoldMessenger.of(context)
-                                      .clearSnackBars();
-                                  context.read<LanguageBloc>().add(
-                                    LanguageSelected(locale),
-                                  );
-                                },
-                                itemBuilder: (_) => [
-                                  for (final language in const {
-                                    'en': 'English',
-                                    'ml': 'മലയാളം',
-                                  }.entries)
-                                    CheckedPopupMenuItem<Locale>(
-                                      value: Locale(language.key),
-                                      checked: l.localeName == language.key,
-                                      child: Text(language.value),
-                                    ),
-                                ],
                               ),
                             ],
                           ),
@@ -156,11 +161,17 @@ class HomePage extends StatelessWidget {
                             tabs: [
                               Tab(
                                 height: large ? 32 * scale + 16 : 48,
-                                text: l.bookSeats,
+                                child: ActionHint(
+                                  message: l.bookSeats,
+                                  child: Text(l.bookSeats),
+                                ),
                               ),
                               Tab(
                                 height: large ? 32 * scale + 16 : 48,
-                                text: l.myBookings,
+                                child: ActionHint(
+                                  message: l.myBookings,
+                                  child: Text(l.myBookings),
+                                ),
                               ),
                             ],
                           ),

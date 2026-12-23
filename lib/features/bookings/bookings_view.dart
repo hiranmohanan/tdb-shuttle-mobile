@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../l10n/localization.dart';
+import '../../widgets/action_hint.dart';
 import 'bloc/booking_bloc.dart';
 import 'booking_dialog.dart';
 import 'data/booking.dart';
@@ -63,6 +64,11 @@ class _BookingTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.strings;
     final time = booking.departure;
+    final cancelLabel = l.cancelTrip(
+      booking.id,
+      l.routeLabel(booking.route),
+      context.tripTime(time),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -78,36 +84,48 @@ class _BookingTile extends StatelessWidget {
         if (!time.isAfter(context.read<BookingRepository>().now()))
           Text(l.departed)
         else
-          TextButton(
-            onPressed: () async {
-              final confirmed = await showDialog<bool>(
-                context: context,
-                builder: (context) => BookingDialog(
-                  title: Text(l.cancelTitle(booking.id)),
-                  content: Text(
-                    '${l.routeLabel(booking.route)}\n'
-                    '${context.tripTime(time)}\n\n'
-                    '${l.releaseSeats}',
+          ActionHint(
+            message: cancelLabel,
+            child: TextButton(
+              onPressed: () async {
+                final confirmed = await showDialog<bool>(
+                  context: context,
+                  builder: (context) => BookingDialog(
+                    title: Text(l.cancelTitle(booking.id)),
+                    content: Text(
+                      '${l.routeLabel(booking.route)}\n'
+                      '${context.tripTime(time)}\n\n'
+                      '${l.releaseSeats}',
+                    ),
+                    actions: [
+                      ActionHint(
+                        message: l.keep,
+                        child: TextButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: Text(l.keep),
+                        ),
+                      ),
+                      ActionHint(
+                        message: l.confirmCancel(booking.id),
+                        child: FilledButton(
+                          onPressed: () => Navigator.pop(context, true),
+                          child: Text(
+                            l.yesCancel,
+                            semanticsLabel: l.confirmCancel(booking.id),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: Text(l.keep),
-                    ),
-                    FilledButton(
-                      onPressed: () => Navigator.pop(context, true),
-                      child: Text(l.yesCancel),
-                    ),
-                  ],
-                ),
-              );
-              if (confirmed == true && context.mounted) {
-                context.read<BookingBloc>().add(
-                  BookingCancellationRequested(booking.id),
                 );
-              }
-            },
-            child: Text(l.cancelBooking),
+                if (confirmed == true && context.mounted) {
+                  context.read<BookingBloc>().add(
+                    BookingCancellationRequested(booking.id),
+                  );
+                }
+              },
+              child: Text(l.cancelBooking, semanticsLabel: cancelLabel),
+            ),
           ),
       ],
     );
@@ -147,9 +165,12 @@ class _SearchFormState extends State<_SearchForm> {
             onSearch: _search,
           ),
           const SizedBox(height: 12),
-          FilledButton(
-            onPressed: widget.busy ? null : _search,
-            child: Text(l.findBookings),
+          ActionHint(
+            message: l.findBookings,
+            child: FilledButton(
+              onPressed: widget.busy ? null : _search,
+              child: Text(l.findBookings),
+            ),
           ),
         ],
       ),

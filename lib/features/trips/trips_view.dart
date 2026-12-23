@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../l10n/localization.dart';
+import '../../widgets/action_hint.dart';
 import '../bookings/bloc/booking_bloc.dart';
 import '../bookings/booking_form.dart';
 import 'bloc/trip_bloc.dart';
+import 'data/trip.dart';
 
 class TripsView extends StatelessWidget {
   const TripsView({super.key});
@@ -19,6 +21,8 @@ class TripsView extends StatelessWidget {
     final route = state.route;
     final isToday = DateUtils.isSameDay(state.date, DateTime.now());
     final dates = MaterialLocalizations.of(context);
+    final dateLabel = dates.formatFullDate(state.date);
+    final dateHint = l.chooseDate(dateLabel);
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
@@ -26,53 +30,63 @@ class TripsView extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: DropdownButtonFormField<String>(
-                  key: ValueKey(route.id),
-                  initialValue: route.id,
-                  isExpanded: true,
-                  itemHeight: null,
-                  decoration: InputDecoration(labelText: l.route),
-                  items: [
-                    for (final r in state.routes.expand((r) => [r, r.reversed]))
-                      DropdownMenuItem(
-                        value: r.id,
-                        child: Text(l.routeLabel(r)),
+                child: ActionHint(
+                  message: l.chooseRoute,
+                  child: DropdownButtonFormField<String>(
+                    key: ValueKey(route.id),
+                    initialValue: route.id,
+                    isExpanded: true,
+                    itemHeight: null,
+                    decoration: InputDecoration(labelText: l.route),
+                    items: [
+                      for (final r in state.routes.expand(
+                        (r) => [r, r.reversed],
+                      ))
+                        DropdownMenuItem(
+                          value: r.id,
+                          child: Text(l.routeLabel(r)),
+                        ),
+                    ],
+                    onChanged: (value) => bloc.add(
+                      TripsRequested(
+                        route: state.routes
+                            .expand((r) => [r, r.reversed])
+                            .firstWhere((r) => r.id == value),
                       ),
-                  ],
-                  onChanged: (value) => bloc.add(
-                    TripsRequested(
-                      route: state.routes
-                          .expand((r) => [r, r.reversed])
-                          .firstWhere((r) => r.id == value),
                     ),
                   ),
                 ),
               ),
-              IconButton(
-                tooltip: l.reverseRoute,
-                onPressed: () =>
-                    bloc.add(TripsRequested(route: route.reversed)),
-                icon: const Icon(Icons.swap_horiz),
+              ActionHint(
+                message: l.reverseRoute,
+                child: IconButton(
+                  onPressed: () =>
+                      bloc.add(TripsRequested(route: route.reversed)),
+                  icon: Icon(Icons.swap_horiz, semanticLabel: l.reverseRoute),
+                ),
               ),
             ],
           ),
           const SizedBox(height: 16),
-          OutlinedButton.icon(
-            icon: const Icon(Icons.calendar_today_outlined, size: 18),
-            label: Text(dates.formatFullDate(state.date)),
-            onPressed: () async {
-              final today = DateUtils.dateOnly(DateTime.now());
-              final limit = DateTime(today.year + 1, today.month, today.day);
-              final date = await showDatePicker(
-                context: context,
-                firstDate: today,
-                initialDate: state.date.isBefore(today) ? today : state.date,
-                lastDate: state.date.isAfter(limit) ? state.date : limit,
-              );
-              if (date != null && context.mounted) {
-                bloc.add(TripsRequested(date: date));
-              }
-            },
+          ActionHint(
+            message: dateHint,
+            child: OutlinedButton.icon(
+              icon: const Icon(Icons.calendar_today_outlined, size: 18),
+              label: Text(dateLabel, semanticsLabel: dateHint),
+              onPressed: () async {
+                final today = DateUtils.dateOnly(DateTime.now());
+                final limit = DateTime(today.year + 1, today.month, today.day);
+                final date = await showDatePicker(
+                  context: context,
+                  firstDate: today,
+                  initialDate: state.date.isBefore(today) ? today : state.date,
+                  lastDate: state.date.isAfter(limit) ? state.date : limit,
+                );
+                if (date != null && context.mounted) {
+                  bloc.add(TripsRequested(date: date));
+                }
+              },
+            ),
           ),
           const SizedBox(height: 20),
           Text(
@@ -92,9 +106,12 @@ class TripsView extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(l.issue(state.error!), textAlign: TextAlign.center),
-          TextButton(
-            onPressed: () => bloc.add(const TripsRequested()),
-            child: Text(l.retry),
+          ActionHint(
+            message: l.reloadTrips,
+            child: TextButton(
+              onPressed: () => bloc.add(const TripsRequested()),
+              child: Text(l.retry, semanticsLabel: l.reloadTrips),
+            ),
           ),
         ] else if (state.trips.isEmpty) ...[
           const SizedBox(height: 24),
@@ -108,13 +125,16 @@ class TripsView extends StatelessWidget {
           const SizedBox(height: 4),
           Text(l.chooseAnother, textAlign: TextAlign.center),
           if (isToday)
-            TextButton(
-              onPressed: () => bloc.add(
-                TripsRequested(
-                  date: DateUtils.addDaysToDate(DateTime.now(), 1),
+            ActionHint(
+              message: l.tomorrow,
+              child: TextButton(
+                onPressed: () => bloc.add(
+                  TripsRequested(
+                    date: DateUtils.addDaysToDate(DateTime.now(), 1),
+                  ),
                 ),
+                child: Text(l.tomorrow),
               ),
-              child: Text(l.tomorrow),
             ),
         ] else
           for (final trip in state.trips)
@@ -126,33 +146,7 @@ class TripsView extends StatelessWidget {
               subtitle: Text(
                 l.availability(trip.remainingSeats, trip.capacity),
               ),
-              trailing: FilledButton(
-                onPressed:
-                    booking.busy ||
-                        booking.cancelling ||
-                        trip.remainingSeats == 0
-                    ? null
-                    : () {
-                        final bookingBloc = context.read<BookingBloc>();
-                        showDialog<void>(
-                          context: context,
-                          barrierDismissible: false,
-                          builder: (_) => BlocProvider.value(
-                            value: bookingBloc,
-                            child: BookingForm(trip: trip),
-                          ),
-                        );
-                      },
-                child: booking.busy && booking.submission?.tripId == trip.id
-                    ? SizedBox.square(
-                        dimension: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          semanticsLabel: l.bookingSeats,
-                        ),
-                      )
-                    : Text(trip.remainingSeats == 0 ? l.full : l.book),
-              ),
+              trailing: _BookButton(trip: trip, booking: booking),
             ),
       ],
     );
@@ -190,6 +184,50 @@ class _TripRow extends StatelessWidget {
         trailing,
         const Divider(),
       ],
+    );
+  }
+}
+
+class _BookButton extends StatelessWidget {
+  const _BookButton({required this.trip, required this.booking});
+
+  final Trip trip;
+  final BookingState booking;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.strings;
+    final route = l.routeLabel(trip.route);
+    final time = TimeOfDay.fromDateTime(trip.departure).format(context);
+    final full = trip.remainingSeats == 0;
+    final submitting = booking.busy && booking.submission?.tripId == trip.id;
+    final label = full ? l.fullTrip(route, time) : l.bookTrip(route, time);
+    return ActionHint(
+      message: submitting ? l.bookingSeats : label,
+      child: FilledButton(
+        onPressed: booking.busy || booking.cancelling || full
+            ? null
+            : () {
+                final bookingBloc = context.read<BookingBloc>();
+                showDialog<void>(
+                  context: context,
+                  barrierDismissible: false,
+                  builder: (_) => BlocProvider.value(
+                    value: bookingBloc,
+                    child: BookingForm(trip: trip),
+                  ),
+                );
+              },
+        child: submitting
+            ? SizedBox.square(
+                dimension: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  semanticsLabel: l.bookingSeats,
+                ),
+              )
+            : Text(full ? l.full : l.book, semanticsLabel: label),
+      ),
     );
   }
 }

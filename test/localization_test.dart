@@ -23,7 +23,7 @@ Future<void> chooseLanguage(WidgetTester tester, String language) async {
   expect(find.text('മലയാളം'), findsOneWidget);
   expect(find.text('English'), findsOneWidget);
   expectUnclippedText(tester);
-  await tester.tap(find.text(language));
+  await tester.tap(find.widgetWithText(CheckedPopupMenuItem<Locale>, language));
 }
 
 void main() {

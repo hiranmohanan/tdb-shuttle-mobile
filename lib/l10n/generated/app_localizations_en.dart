@@ -223,4 +223,41 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tryAgain => 'Please try again.';
+
+  @override
+  String get chooseRoute => 'Choose a shuttle route';
+
+  @override
+  String chooseDate(String date) {
+    return 'Choose travel date. Selected: $date';
+  }
+
+  @override
+  String bookTrip(String route, String time) {
+    return 'Book seats on $route at $time';
+  }
+
+  @override
+  String fullTrip(String route, String time) {
+    return 'No seats available on $route at $time';
+  }
+
+  @override
+  String cancelTrip(String id, String route, String time) {
+    return 'Cancel booking $id for $route, $time';
+  }
+
+  @override
+  String confirmCancel(String id) {
+    return 'Confirm cancellation of booking $id';
+  }
+
+  @override
+  String get closeBooking => 'Close the booking form';
+
+  @override
+  String get reloadTrips => 'Retry loading departures';
+
+  @override
+  String get retryBooking => 'Retry booking these seats';
 }

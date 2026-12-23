@@ -218,4 +218,41 @@ class AppLocalizationsMl extends AppLocalizations {
 
   @override
   String get tryAgain => 'വീണ്ടും ശ്രമിക്കുക.';
+
+  @override
+  String get chooseRoute => 'ബസ് റൂട്ട് തിരഞ്ഞെടുക്കുക';
+
+  @override
+  String chooseDate(String date) {
+    return 'യാത്രാ തീയതി തിരഞ്ഞെടുക്കുക. തിരഞ്ഞെടുത്ത തീയതി: $date';
+  }
+
+  @override
+  String bookTrip(String route, String time) {
+    return '$time ന് പുറപ്പെടുന്ന $route ബസിൽ സീറ്റ് ബുക്ക് ചെയ്യുക';
+  }
+
+  @override
+  String fullTrip(String route, String time) {
+    return '$time ന് പുറപ്പെടുന്ന $route ബസിൽ സീറ്റുകളില്ല';
+  }
+
+  @override
+  String cancelTrip(String id, String route, String time) {
+    return '$route, $time. ബുക്കിങ് $id റദ്ദാക്കുക';
+  }
+
+  @override
+  String confirmCancel(String id) {
+    return '$id ബുക്കിങ് റദ്ദാക്കുന്നത് സ്ഥിരീകരിക്കുക';
+  }
+
+  @override
+  String get closeBooking => 'ബുക്കിങ് ഫോം അടയ്ക്കുക';
+
+  @override
+  String get reloadTrips => 'യാത്രാ സമയങ്ങൾ വീണ്ടും ലഭ്യമാക്കാൻ ശ്രമിക്കുക';
+
+  @override
+  String get retryBooking => 'സീറ്റുകൾ വീണ്ടും ബുക്ക് ചെയ്യാൻ ശ്രമിക്കുക';
 }

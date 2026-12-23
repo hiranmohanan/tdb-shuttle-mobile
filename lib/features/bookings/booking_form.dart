@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../l10n/localization.dart';
+import '../../widgets/action_hint.dart';
 import '../trips/data/trip.dart';
 import 'bloc/booking_bloc.dart';
 import 'booking_dialog.dart';
@@ -67,6 +68,12 @@ class _BookingFormState extends State<BookingForm> {
             !state.busy &&
             !state.changed;
         final departed = failed && state.tripDeparted;
+        final closeLabel = departed ? l.viewTrips : l.closeBooking;
+        final submitLabel = state.busy
+            ? l.booking
+            : failed
+            ? l.retryBooking
+            : l.confirm;
         return BookingDialog(
           title: Text(l.routeLabel(trip.route)),
           content: Form(
@@ -137,19 +144,29 @@ class _BookingFormState extends State<BookingForm> {
             ),
           ),
           actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(departed ? l.viewTrips : l.back),
+            ActionHint(
+              message: closeLabel,
+              child: TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(
+                  departed ? l.viewTrips : l.back,
+                  semanticsLabel: closeLabel,
+                ),
+              ),
             ),
             if (!departed)
-              FilledButton(
-                onPressed: state.busy ? null : _submit,
-                child: Text(
-                  state.busy
-                      ? l.booking
-                      : failed
-                      ? l.retry
-                      : l.confirm,
+              ActionHint(
+                message: submitLabel,
+                child: FilledButton(
+                  onPressed: state.busy ? null : _submit,
+                  child: Text(
+                    state.busy
+                        ? l.booking
+                        : failed
+                        ? l.retry
+                        : l.confirm,
+                    semanticsLabel: submitLabel,
+                  ),
                 ),
               ),
           ],

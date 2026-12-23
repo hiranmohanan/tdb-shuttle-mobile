@@ -475,6 +475,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Please try again.'**
   String get tryAgain;
+
+  /// No description provided for @chooseRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a shuttle route'**
+  String get chooseRoute;
+
+  /// No description provided for @chooseDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose travel date. Selected: {date}'**
+  String chooseDate(String date);
+
+  /// No description provided for @bookTrip.
+  ///
+  /// In en, this message translates to:
+  /// **'Book seats on {route} at {time}'**
+  String bookTrip(String route, String time);
+
+  /// No description provided for @fullTrip.
+  ///
+  /// In en, this message translates to:
+  /// **'No seats available on {route} at {time}'**
+  String fullTrip(String route, String time);
+
+  /// No description provided for @cancelTrip.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel booking {id} for {route}, {time}'**
+  String cancelTrip(String id, String route, String time);
+
+  /// No description provided for @confirmCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm cancellation of booking {id}'**
+  String confirmCancel(String id);
+
+  /// No description provided for @closeBooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the booking form'**
+  String get closeBooking;
+
+  /// No description provided for @reloadTrips.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry loading departures'**
+  String get reloadTrips;
+
+  /// No description provided for @retryBooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry booking these seats'**
+  String get retryBooking;
 }
 
 class _AppLocalizationsDelegate
