@@ -32,6 +32,8 @@ class _BookingFormState extends State<BookingForm> {
             Text(
               '${MaterialLocalizations.of(context).formatMediumDate(trip.departure)} · ${TimeOfDay.fromDateTime(trip.departure).format(context)}',
             ),
+            const SizedBox(height: 4),
+            Text('${trip.remainingSeats} of ${trip.capacity} seats available'),
             const SizedBox(height: 20),
             TextFormField(
               decoration: const InputDecoration(labelText: 'Pilgrim name'),

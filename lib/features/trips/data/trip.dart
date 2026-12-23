@@ -14,6 +14,21 @@ class ShuttleRoute {
   );
 }
 
+/// A recurring departure in the local service timetable.
+class ScheduledDeparture {
+  const ScheduledDeparture(this.hour, this.minute, this.capacity)
+    : assert(hour >= 0 && hour < 24),
+      assert(minute >= 0 && minute < 60),
+      assert(capacity > 0);
+
+  final int hour;
+  final int minute;
+  final int capacity;
+
+  DateTime on(DateTime day) =>
+      DateTime(day.year, day.month, day.day, hour, minute);
+}
+
 class Trip {
   const Trip({
     required this.id,

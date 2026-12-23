@@ -15,6 +15,7 @@ class TripsView extends StatelessWidget {
     final bloc = context.read<TripBloc>();
     final busy = context.select((BookingBloc b) => b.state.busy);
     final route = state.route;
+    final isToday = DateUtils.isSameDay(state.date, DateTime.now());
     final dates = MaterialLocalizations.of(context);
     return ListView(
       padding: const EdgeInsets.all(20),
@@ -70,7 +71,10 @@ class TripsView extends StatelessWidget {
             },
           ),
           const SizedBox(height: 20),
-          Text('Departures', style: Theme.of(context).textTheme.titleMedium),
+          Text(
+            isToday ? 'Today’s departures' : 'Scheduled departures',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
           const Divider(),
         ],
         if (state.loading)
@@ -82,13 +86,20 @@ class TripsView extends StatelessWidget {
             child: const Text('Retry'),
           ),
         ] else if (state.trips.isEmpty) ...[
-          const Text('No more departures today.'),
-          TextButton(
-            onPressed: () => bloc.add(
-              TripsRequested(date: DateUtils.addDaysToDate(DateTime.now(), 1)),
-            ),
-            child: const Text('Show tomorrow'),
+          Text(
+            isToday
+                ? 'No more departures today.'
+                : 'No departures available for this date.',
           ),
+          if (isToday)
+            TextButton(
+              onPressed: () => bloc.add(
+                TripsRequested(
+                  date: DateUtils.addDaysToDate(DateTime.now(), 1),
+                ),
+              ),
+              child: const Text('Show tomorrow'),
+            ),
         ] else
           for (final trip in state.trips)
             ListTile(

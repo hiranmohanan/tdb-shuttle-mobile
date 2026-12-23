@@ -29,14 +29,8 @@ class MockApiService implements ApiService {
           orElse: () => throw const ApiException('Unknown route.'),
         );
     final result = <Trip>[];
-    for (final slot in departures) {
-      final time = DateTime(
-        date.year,
-        date.month,
-        date.day,
-        slot.hour,
-        slot.minute,
-      );
+    for (final slot in schedules[route.id] ?? const <ScheduledDeparture>[]) {
+      final time = slot.on(date);
       final id = '$routeId-${time.toIso8601String()}';
       result.add(
         _trips.putIfAbsent(

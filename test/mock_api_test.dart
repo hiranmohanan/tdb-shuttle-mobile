@@ -2,8 +2,56 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tdb_shuttle_mobile/api/api_service.dart';
 import 'package:tdb_shuttle_mobile/api/mock_api_service.dart';
 import 'package:tdb_shuttle_mobile/features/bookings/data/booking.dart';
+import 'package:tdb_shuttle_mobile/features/trips/data/trip_repository.dart';
 
 void main() {
+  test('Each direction has its own fixed daily timetable', () async {
+    final api = MockApiService(delay: Duration.zero);
+    final day = DateTime(2030, 1, 2);
+    final timetables = <String>{};
+    for (final route in await api.getRoutes()) {
+      for (final direction in [route, route.reversed]) {
+        final trips = await api.getTrips(direction.id, day);
+        expect(trips, isNotEmpty);
+        expect(trips.every((t) => t.route.id == direction.id), isTrue);
+        final times = trips.map((t) => t.departure).toList();
+        expect(times, orderedEquals(times.toList()..sort()));
+        expect(times.toSet(), hasLength(times.length));
+        timetables.add(times.join(','));
+        final next = await api.getTrips(direction.id, DateTime(2030, 1, 3));
+        expect(
+          next.map((t) => t.departure),
+          times.map((t) => DateTime(2030, 1, 3, t.hour, t.minute)),
+        );
+      }
+    }
+    expect(timetables, hasLength(8));
+  });
+
+  test('At departure the trip disappears and booking is blocked', () async {
+    var now = DateTime(2030, 1, 2, 5, 59);
+    final api = MockApiService(delay: Duration.zero, now: () => now);
+    final repository = TripRepository(api, now: () => now);
+    final first = (await repository.getTrips('1', now)).first;
+    expect(first.departure, DateTime(2030, 1, 2, 6));
+    now = first.departure;
+    expect(
+      (await repository.getTrips('1', now)).first.departure,
+      DateTime(2030, 1, 2, 9, 30),
+    );
+    await expectLater(
+      api.createBooking(
+        BookingRequest(
+          tripId: first.id,
+          name: 'Anu',
+          phone: '9876543210',
+          seats: 1,
+        ),
+      ),
+      throwsA(isA<ApiException>()),
+    );
+  });
+
   test(
     'Seats are isolated by date and direction and released only once',
     () async {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../data/trip.dart';
@@ -28,17 +30,25 @@ final class TripsRequested {
 }
 
 class TripBloc extends Bloc<TripsRequested, TripState> {
-  TripBloc(this._repository) : super(TripState(date: DateTime.now())) {
+  TripBloc(this._repository) : super(TripState(date: _repository.now())) {
     on<TripsRequested>(_onTripsRequested);
   }
 
   final TripRepository _repository;
   int _generation = 0;
+  Timer? _refresh;
+
+  @override
+  Future<void> close() {
+    _refresh?.cancel();
+    return super.close();
+  }
 
   Future<void> _onTripsRequested(
     TripsRequested event,
     Emitter<TripState> emit,
   ) async {
+    _refresh?.cancel();
     final generation = ++_generation;
     final day = event.date ?? state.date;
     var routes = state.routes;
@@ -50,6 +60,14 @@ class TripBloc extends Bloc<TripsRequested, TripState> {
       selected ??= routes.first;
       final trips = await _repository.getTrips(selected.id, day);
       if (!emit.isDone && generation == _generation) {
+        if (trips.isNotEmpty && !isClosed) {
+          _refresh = Timer(
+            trips.first.departure.difference(_repository.now()),
+            () {
+              add(const TripsRequested());
+            },
+          );
+        }
         emit(
           TripState(date: day, routes: routes, route: selected, trips: trips),
         );
