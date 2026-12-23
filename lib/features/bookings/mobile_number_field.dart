@@ -47,7 +47,12 @@ class MobileNumberField extends StatelessWidget {
           );
         }),
       ],
-      validator: (value) => BookingValidation.phone('$prefix${value ?? ''}'),
+      validator: (value) {
+        final phone = '$prefix${value ?? ''}';
+        return onSearch == null
+            ? BookingValidation.phone(phone)
+            : BookingValidation.lookupPhone(phone);
+      },
       onSaved: (value) => onSaved('$prefix$value'),
       onFieldSubmitted: (_) => onSearch?.call(),
     );

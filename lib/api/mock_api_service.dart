@@ -16,10 +16,12 @@ _BookingKey _key(BookingRequest request) => (
 class MockApiService implements ApiService {
   MockApiService({
     this.delay = const Duration(milliseconds: 175),
+    this.cancellationDelay = const Duration(seconds: 2),
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now;
 
   final Duration delay;
+  final Duration cancellationDelay;
   final DateTime Function() _now;
   final _trips = <String, Trip>{};
   final _bookings = <String, Booking>{};
@@ -120,6 +122,9 @@ class MockApiService implements ApiService {
 
   @override
   Future<List<Booking>> getBookings(String phone) => _call(() {
+    if (BookingValidation.isCancellationDemo(phone)) {
+      return cancellationDemoBookings(_now());
+    }
     final error = BookingValidation.phone(phone);
     if (error != null) throw ApiException(error);
     return _bookings.values
@@ -130,17 +135,24 @@ class MockApiService implements ApiService {
   });
 
   @override
-  Future<Booking> cancelBooking(String bookingId) => _call(() {
-    final booking = _bookings[bookingId];
-    if (booking == null) throw const ApiException('Unknown booking.');
-    if (booking.cancelled) {
-      throw const ApiException('Booking already cancelled.');
-    }
-    if (!booking.departure.isAfter(_now())) {
-      throw const TripDepartedException();
-    }
-    _confirmed.remove(_key(booking.request));
-    _adjustSeats(_trips[booking.request.tripId]!, booking.request.seats);
-    return _bookings[bookingId] = booking.cancel();
-  });
+  Future<Booking> cancelBooking(String bookingId) =>
+      Future<Booking>.delayed(cancellationDelay, () {
+        if (bookingId == cancellationFailureId) {
+          throw const ApiException(
+            'Your booking is still confirmed. No seats were released.',
+          );
+        }
+        if (bookingId == departedBookingId) throw const TripDepartedException();
+        final booking = _bookings[bookingId];
+        if (booking == null) throw const ApiException('Unknown booking.');
+        if (booking.cancelled) {
+          throw const ApiException('Booking already cancelled.');
+        }
+        if (!booking.departure.isAfter(_now())) {
+          throw const TripDepartedException();
+        }
+        _confirmed.remove(_key(booking.request));
+        _adjustSeats(_trips[booking.request.tripId]!, booking.request.seats);
+        return _bookings[bookingId] = booking.cancel();
+      });
 }

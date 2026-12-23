@@ -23,6 +23,15 @@ abstract final class BookingValidation {
     return null;
   }
 
+  // This nine-digit fixture is accepted only by My bookings.
+  static const cancellationDemoNumber = '987654322';
+  static bool isCancellationDemo(String phone) =>
+      phone == cancellationDemoNumber ||
+      phone == '$countryCode$cancellationDemoNumber';
+
+  static String? lookupPhone(String value) =>
+      isCancellationDemo(value) ? null : phone(value);
+
   static String? seats(String? value, int available) {
     final text = value?.trim() ?? '';
     if (text.isEmpty) return 'Enter the number of seats';

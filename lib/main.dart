@@ -71,7 +71,8 @@ class _ShuttleAppState extends State<ShuttleApp> with WidgetsBindingObserver {
             TripRepository(context.read<ApiService>(), now: widget.now),
       ),
       RepositoryProvider(
-        create: (context) => BookingRepository(context.read<ApiService>()),
+        create: (context) =>
+            BookingRepository(context.read<ApiService>(), now: widget.now),
       ),
     ],
     child: MaterialApp(

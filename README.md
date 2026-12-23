@@ -97,3 +97,11 @@ Replace the `route` value in either platform's commands. Swap the two codes to r
 | `PMB-NOW` | Pampa → Nowhere | Trips load, but confirming always fails. Retry keeps the form values. |
 
 Run `flutter test test/trip_link_test.dart` to check link parsing, cold and warm starts, and Back navigation without a device.
+
+## Test booking cancellation
+
+In **My bookings**, enter `987654322` after the fixed +91 prefix and tap **Find bookings**. This nine-digit test number works only for lookup. The mock service calculates both rides at lookup time.
+
+- The ride three calendar days ahead always fails cancellation. Confirm the error says the booking remains confirmed.
+- The most recent scheduled departure shows **Departed** and has no cancellation button.
+- For a successful cancellation, book a future trip using a normal ten-digit number, then cancel it in **My bookings**. The row disappears immediately. Only a refresh during the two-second request shows **Cancelling booking…**. The row stays hidden on success and returns on failure. Check the success message and restored seat count.

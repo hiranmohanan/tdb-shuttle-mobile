@@ -1,3 +1,5 @@
+import '../features/bookings/data/booking.dart';
+import '../features/bookings/data/booking_validation.dart';
 import '../features/trips/data/trip.dart';
 
 const scheduledRoutes = [
@@ -92,3 +94,48 @@ const schedules = <String, List<ScheduledDeparture>>{
     ScheduledDeparture(23, 50, 40),
   ],
 };
+
+const cancellationFailureId = 'TDB-DEMO-1';
+const departedBookingId = 'TDB-DEMO-2';
+
+// Recompute on every lookup so both scenarios work across midnight and restarts.
+List<Booking> cancellationDemoBookings(DateTime now) {
+  final route = scheduledRoutes.first;
+  final futureDay = DateTime(now.year, now.month, now.day + 3);
+  final future = schedules[route.id]!.last.on(futureDay);
+  final yesterday = DateTime(now.year, now.month, now.day - 1);
+  var latestRoute = route;
+  var latest = schedules[route.id]!.last.on(yesterday);
+  for (final direction in scheduledRoutes.expand((r) => [r, r.reversed])) {
+    for (final slot in schedules[direction.id]!) {
+      final today = slot.on(now);
+      final departure = today.isAfter(now) ? slot.on(yesterday) : today;
+      if (departure.isAfter(latest)) {
+        latest = departure;
+        latestRoute = direction;
+      }
+    }
+  }
+
+  Booking demo(
+    String id,
+    ShuttleRoute direction,
+    DateTime departure,
+  ) => Booking(
+    id: id,
+    request: BookingRequest(
+      tripId: '${direction.id}-${departure.toIso8601String()}',
+      name: 'Anu Nair',
+      phone:
+          '${BookingValidation.countryCode}${BookingValidation.cancellationDemoNumber}',
+      seats: 2,
+    ),
+    route: direction,
+    departure: departure,
+  );
+
+  return [
+    demo(cancellationFailureId, route, future),
+    demo(departedBookingId, latestRoute, latest),
+  ];
+}

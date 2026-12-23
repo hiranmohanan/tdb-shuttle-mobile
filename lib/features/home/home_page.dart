@@ -34,8 +34,15 @@ class HomePage extends StatelessWidget {
           if (state.message != null &&
               (state.submission == null || state.changed)) {
             ScaffoldMessenger.of(context)
-              ..hideCurrentSnackBar()
-              ..showSnackBar(SnackBar(content: Text(state.message!)));
+              ..removeCurrentSnackBar()
+              ..showSnackBar(
+                SnackBar(
+                  content: Text(state.message!),
+                  backgroundColor: state.changed
+                      ? null
+                      : Theme.of(context).colorScheme.error,
+                ),
+              );
           }
         },
         child: Scaffold(

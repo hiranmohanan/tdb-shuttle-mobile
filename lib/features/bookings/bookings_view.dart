@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'bloc/booking_bloc.dart';
 import 'data/booking.dart';
+import 'data/booking_repository.dart';
 import 'mobile_number_field.dart';
 
 class BookingsView extends StatelessWidget {
@@ -12,27 +13,41 @@ class BookingsView extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.watch<BookingBloc>().state;
 
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        _SearchForm(
-          key: ValueKey(state.phone),
-          phone: state.phone ?? '',
-          busy: state.busy,
-        ),
-
-        const SizedBox(height: 16),
-        if (state.busy)
-          const LinearProgressIndicator()
-        else if (state.phone != null) ...[
-          Text(
-            'Bookings for ${state.phone}',
-            style: Theme.of(context).textTheme.titleMedium,
+    return RefreshIndicator(
+      onRefresh: () async {
+        final bloc = context.read<BookingBloc>();
+        final phone = bloc.state.phone;
+        if (phone == null || bloc.state.busy) return;
+        bloc.add(BookingsRequested(phone));
+        await bloc.stream.where((s) => !s.busy).take(1).drain<void>();
+      },
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(20),
+        children: [
+          _SearchForm(
+            key: ValueKey(state.phone),
+            phone: state.phone ?? '',
+            busy: state.busy,
           ),
-          if (state.bookings.isEmpty) const Text('No bookings found.'),
-          for (final booking in state.bookings) _BookingTile(booking),
+
+          const SizedBox(height: 16),
+          if (state.busy || state.showCancellationProgress)
+            const LinearProgressIndicator(),
+          if (state.showCancellationProgress) const Text('Cancelling booking…'),
+          if (state.phone != null) ...[
+            Text(
+              'Bookings for ${state.phone}',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            if (state.bookings.isEmpty &&
+                !state.showCancellationProgress &&
+                !state.busy)
+              const Text('No bookings found.'),
+            for (final booking in state.bookings) _BookingTile(booking),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
@@ -58,9 +73,7 @@ class _BookingTile extends StatelessWidget {
         Text(
           '${booking.id} · ${booking.request.name} · Seats: ${booking.request.seats}',
         ),
-        if (booking.cancelled)
-          const Text('Cancelled')
-        else if (!time.isAfter(DateTime.now()))
+        if (!time.isAfter(context.read<BookingRepository>().now()))
           const Text('Departed')
         else
           TextButton(
@@ -69,7 +82,9 @@ class _BookingTile extends StatelessWidget {
                 context: context,
                 builder: (context) => AlertDialog(
                   title: Text('Cancel ${booking.id}?'),
-                  content: const Text(
+                  content: Text(
+                    '${booking.route.label}\n'
+                    '${MaterialLocalizations.of(context).formatMediumDate(time)} · ${TimeOfDay.fromDateTime(time).format(context)}\n\n'
                     'All seats in this booking will be released.',
                   ),
                   actions: [
