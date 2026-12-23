@@ -1,18 +1,23 @@
 import '../features/trips/data/trip.dart';
 
 const scheduledRoutes = [
-  ShuttleRoute('1', 'Nirakkal', 'Pamba'),
-  ShuttleRoute('2', 'Pamba', 'Pathanthitta'),
-  ShuttleRoute('3', 'Nirakkal', 'Adoor'),
-  ShuttleRoute('4', 'Pamba', 'Adoor'),
+  ShuttleRoute('1', 'Nirakkal', 'Pamba', code: 'NLK-PMB'),
+  ShuttleRoute('2', 'Pamba', 'Pathanthitta', code: 'PMB-PTA'),
+  ShuttleRoute('3', 'Nirakkal', 'Adoor', code: 'NLK-ADR'),
+  ShuttleRoute('4', 'Pamba', 'Adoor', code: 'PMB-ADR'),
 ];
 
 const emptyRoutes = [
-  ShuttleRoute('5', 'Nirakkal', 'Pathanthitta'),
-  ShuttleRoute('6', 'Adoor', 'Pathanthitta'),
+  ShuttleRoute('5', 'Nirakkal', 'Pathanthitta', code: 'NLK-PTA'),
+  ShuttleRoute('6', 'Adoor', 'Pathanthitta', code: 'ADR-PTA'),
 ];
 
-const unavailableRoute = ShuttleRoute('7', 'Pamba', 'Unavailable');
+const unavailableRoute = ShuttleRoute(
+  '7',
+  'Pamba',
+  'Unavailable',
+  code: 'PMB-UNA',
+);
 const routes = [...scheduledRoutes, ...emptyRoutes, unavailableRoute];
 
 // Daily mock services keyed by directional route ID. Times use a 24-hour clock.

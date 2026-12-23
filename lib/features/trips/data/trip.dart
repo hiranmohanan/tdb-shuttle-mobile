@@ -1,9 +1,10 @@
 class ShuttleRoute {
-  const ShuttleRoute(this.id, this.origin, this.destination);
+  const ShuttleRoute(this.id, this.origin, this.destination, {this.code});
 
   final String id;
   final String origin;
   final String destination;
+  final String? code;
 
   String get label => '$origin → $destination';
 
@@ -11,6 +12,7 @@ class ShuttleRoute {
     id.endsWith('-return') ? id.substring(0, id.length - 7) : '$id-return',
     destination,
     origin,
+    code: code?.split("-").reversed.join("-"),
   );
 }
 

@@ -24,7 +24,8 @@ class TripState {
 }
 
 final class TripsRequested {
-  const TripsRequested({this.route, this.date});
+  const TripsRequested({this.route, this.date, this.routeCode});
+  final String? routeCode;
   final ShuttleRoute? route;
   final DateTime? date;
 }
@@ -57,6 +58,24 @@ class TripBloc extends Bloc<TripsRequested, TripState> {
     try {
       if (routes.isEmpty) routes = await _repository.getRoutes();
       if (routes.isEmpty) throw StateError('No shuttle routes available.');
+      if (event.routeCode != null) {
+        selected = routes
+            .expand((r) => [r, r.reversed])
+            .where((r) => r.code == event.routeCode)
+            .firstOrNull;
+        if (selected == null) {
+          if (!emit.isDone && generation == _generation) {
+            emit(
+              TripState(
+                date: day,
+                routes: routes,
+                error: 'This route is unavailable.',
+              ),
+            );
+          }
+          return;
+        }
+      }
       selected ??= routes.first;
       final trips = await _repository.getTrips(selected.id, day);
       if (!emit.isDone && generation == _generation) {

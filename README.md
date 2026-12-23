@@ -28,3 +28,71 @@ From the directory containing `pubspec.yaml`, run `flutter pub get` once after a
 | Full suite | `flutter test --no-pub --reporter expanded` |
 
 The unavailable route intentionally fails again on Retry. The test checks that the loading indicator appears and that switching to Nirakkal → Pamba restores bookable trips. A successful run ends with `All tests passed!`.
+
+## Trip deep links
+
+Use `tdbshuttle://tripes?route=NLK-PMB&date=2026-12-27` to open **Book seats** with Nirakkal → Pamba and December 27, 2026 selected. Keep the host spelled `tripes`. The date is a local calendar day in `YYYY-MM-DD` format. If the example dates have passed, substitute two future dates to see bookable departures.
+
+### Before you start
+
+1. Start an Android emulator, connect an Android device with USB debugging enabled, or boot an iOS Simulator on macOS.
+2. From the project root, run `flutter pub get`, then `flutter run` to install the app. Native URL registration requires a full build. Hot reload alone won't register the scheme.
+3. Open a second terminal. Run the cold-start commands for your platform first. **Wait for the trip list to appear before sending the second link** so it opens above the current selection.
+
+### Android with adb
+
+Run `adb devices` to check the connection. If multiple devices are connected, replace `adb` with `adb -s DEVICE_ID` in each command. The nested quotes below keep the `&` in the URL intact in Bash and Zsh.
+
+**Cold start** — stop the app and open Nirakkal → Pamba.
+
+```sh
+adb shell am force-stop com.example.tdb_shuttle_mobile
+adb shell 'am start -W -a android.intent.action.VIEW -d "tdbshuttle://tripes?route=NLK-PMB&date=2026-12-27"'
+```
+
+**Warm start** — leave the app running and open Pamba → Nirakkal.
+
+```sh
+adb shell 'am start -W -a android.intent.action.VIEW -d "tdbshuttle://tripes?route=PMB-NLK&date=2026-12-28"'
+```
+
+Press Android Back or run the following command once to restore Nirakkal → Pamba and the first date. Press Back again to leave the app and return to the previous Android screen.
+
+```sh
+adb shell input keyevent KEYCODE_BACK
+```
+
+### iOS Simulator with xcrun simctl
+
+Run `xcrun simctl list devices booted` to check the simulator. If several simulators are running, replace `booted` with the target simulator's UDID. Select **Open** if iOS asks for confirmation.
+
+**Cold start** — skip the first command if the app is already stopped.
+
+```sh
+xcrun simctl terminate booted com.example.tdbShuttleMobile
+xcrun simctl openurl booted 'tdbshuttle://tripes?route=NLK-PMB&date=2026-12-27'
+```
+
+**Warm start** — leave the first trip list open and send the return journey.
+
+```sh
+xcrun simctl openurl booted 'tdbshuttle://tripes?route=PMB-NLK&date=2026-12-28'
+```
+
+Tap the app's **Back** arrow to restore Nirakkal → Pamba and the first date. The cold-start screen has no earlier page in the app. To return to another app, use the iOS system return link when offered or the app switcher.
+
+### Other mock routes
+
+Replace the `route` value in either platform's commands. Swap the two codes to reverse direction.
+
+| Route code | Journey | Expected result |
+| --- | --- | --- |
+| `NLK-PMB` | Nirakkal → Pamba | Scheduled trips |
+| `PMB-PTA` | Pamba → Pathanthitta | Scheduled trips |
+| `NLK-ADR` | Nirakkal → Adoor | Scheduled trips |
+| `PMB-ADR` | Pamba → Adoor | Scheduled trips |
+| `NLK-PTA` | Nirakkal → Pathanthitta | Empty list |
+| `ADR-PTA` | Adoor → Pathanthitta | Empty list |
+| `PMB-UNA` | Pamba → Unavailable | Fetch error with Retry |
+
+Run `flutter test test/trip_link_test.dart` to check link parsing, cold and warm starts, and Back navigation without a device.

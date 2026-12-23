@@ -59,11 +59,12 @@ class TripsView extends StatelessWidget {
             label: Text(dates.formatFullDate(state.date)),
             onPressed: () async {
               final today = DateUtils.dateOnly(DateTime.now());
+              final limit = DateTime(today.year + 1, today.month, today.day);
               final date = await showDatePicker(
                 context: context,
                 firstDate: today,
                 initialDate: state.date.isBefore(today) ? today : state.date,
-                lastDate: DateTime(today.year + 1, today.month, today.day),
+                lastDate: state.date.isAfter(limit) ? state.date : limit,
               );
               if (date != null && context.mounted) {
                 bloc.add(TripsRequested(date: date));
