@@ -1,0 +1,43 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../home/home_page.dart';
+import 'bloc/splash_bloc.dart';
+
+class SplashPage extends StatelessWidget {
+  const SplashPage({super.key});
+
+  @override
+  Widget build(BuildContext context) => BlocProvider(
+    create: (_) => SplashBloc()..add(const SplashStarted()),
+    child: BlocBuilder<SplashBloc, SplashStatus>(
+      builder: (context, status) {
+        if (status == SplashStatus.ready) return const HomePage();
+        return Scaffold(
+          backgroundColor: Theme.of(context).colorScheme.primary,
+          body: const Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.directions_bus_rounded,
+                  size: 72,
+                  color: Colors.white,
+                ),
+                SizedBox(height: 16),
+                Text(
+                  'Pilgrim Shuttle',
+                  style: TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    ),
+  );
+}

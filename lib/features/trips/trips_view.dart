@@ -1,0 +1,122 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../bookings/bloc/booking_bloc.dart';
+import '../bookings/booking_form.dart';
+import '../bookings/data/booking.dart';
+import 'bloc/trip_bloc.dart';
+
+class TripsView extends StatelessWidget {
+  const TripsView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<TripBloc>().state;
+    final bloc = context.read<TripBloc>();
+    final busy = context.select((BookingBloc b) => b.state.busy);
+    final route = state.route;
+    final dates = MaterialLocalizations.of(context);
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        if (route != null) ...[
+          Row(
+            children: [
+              Expanded(
+                child: DropdownButtonFormField<String>(
+                  key: ValueKey(route.id),
+                  initialValue: route.id,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Route'),
+                  items: [
+                    for (final r in state.routes.expand((r) => [r, r.reversed]))
+                      DropdownMenuItem(
+                        value: r.id,
+                        child: Text(r.label, overflow: TextOverflow.ellipsis),
+                      ),
+                  ],
+                  onChanged: (value) => bloc.add(
+                    TripsRequested(
+                      route: state.routes
+                          .expand((r) => [r, r.reversed])
+                          .firstWhere((r) => r.id == value),
+                    ),
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Reverse route',
+                onPressed: () =>
+                    bloc.add(TripsRequested(route: route.reversed)),
+                icon: const Icon(Icons.swap_horiz),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.calendar_today_outlined, size: 18),
+            label: Text(dates.formatFullDate(state.date)),
+            onPressed: () async {
+              final today = DateUtils.dateOnly(DateTime.now());
+              final date = await showDatePicker(
+                context: context,
+                firstDate: today,
+                initialDate: state.date.isBefore(today) ? today : state.date,
+                lastDate: DateTime(today.year + 1, today.month, today.day),
+              );
+              if (date != null && context.mounted) {
+                bloc.add(TripsRequested(date: date));
+              }
+            },
+          ),
+          const SizedBox(height: 20),
+          Text('Departures', style: Theme.of(context).textTheme.titleMedium),
+          const Divider(),
+        ],
+        if (state.loading)
+          const LinearProgressIndicator()
+        else if (state.error != null) ...[
+          Text(state.error!),
+          TextButton(
+            onPressed: () => bloc.add(const TripsRequested()),
+            child: const Text('Retry'),
+          ),
+        ] else if (state.trips.isEmpty) ...[
+          const Text('No more departures today.'),
+          TextButton(
+            onPressed: () => bloc.add(
+              TripsRequested(date: DateUtils.addDaysToDate(DateTime.now(), 1)),
+            ),
+            child: const Text('Show tomorrow'),
+          ),
+        ] else
+          for (final trip in state.trips)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                TimeOfDay.fromDateTime(trip.departure).format(context),
+              ),
+              subtitle: Text(
+                '${trip.remainingSeats} of ${trip.capacity} seats available',
+              ),
+              trailing: FilledButton(
+                onPressed: busy || trip.remainingSeats == 0
+                    ? null
+                    : () async {
+                        final request = await showDialog<BookingRequest>(
+                          context: context,
+                          builder: (_) => BookingForm(trip: trip),
+                        );
+                        if (request != null && context.mounted) {
+                          context.read<BookingBloc>().add(
+                            BookingSubmitted(request),
+                          );
+                        }
+                      },
+                child: Text(trip.remainingSeats == 0 ? 'Full' : 'Book'),
+              ),
+            ),
+      ],
+    );
+  }
+}

@@ -1,0 +1,63 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../bookings/bloc/booking_bloc.dart';
+import '../bookings/bookings_view.dart';
+import '../bookings/data/booking_repository.dart';
+import '../trips/bloc/trip_bloc.dart';
+import '../trips/data/trip_repository.dart';
+import '../trips/trips_view.dart';
+
+class HomePage extends StatelessWidget {
+  const HomePage({super.key});
+
+  @override
+  Widget build(BuildContext context) => MultiBlocProvider(
+    providers: [
+      BlocProvider(
+        create: (context) =>
+            TripBloc(context.read<TripRepository>())
+              ..add(const TripsRequested()),
+      ),
+      BlocProvider(
+        create: (context) => BookingBloc(context.read<BookingRepository>()),
+      ),
+    ],
+    child: DefaultTabController(
+      length: 2,
+      child: BlocListener<BookingBloc, BookingState>(
+        listener: (context, state) {
+          if (state.changed) {
+            context.read<TripBloc>().add(const TripsRequested());
+          }
+          if (state.message != null) {
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(SnackBar(content: Text(state.message!)));
+          }
+        },
+        child: Scaffold(
+          appBar: AppBar(
+            leading: const Icon(Icons.directions_bus_rounded),
+            title: const Text('Pilgrim Shuttle'),
+            centerTitle: false,
+            bottom: const TabBar(
+              tabs: [
+                Tab(text: 'Book seats'),
+                Tab(text: 'My bookings'),
+              ],
+            ),
+          ),
+          body: const SafeArea(
+            child: Center(
+              child: SizedBox(
+                width: 600,
+                child: TabBarView(children: [TripsView(), BookingsView()]),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
