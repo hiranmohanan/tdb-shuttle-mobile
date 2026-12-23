@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../trips/data/trip.dart';
 import 'data/booking.dart';
+import 'data/booking_validation.dart';
+import 'mobile_number_field.dart';
 
 class BookingForm extends StatefulWidget {
   const BookingForm({super.key, required this.trip});
@@ -36,36 +37,29 @@ class _BookingFormState extends State<BookingForm> {
             Text('${trip.remainingSeats} of ${trip.capacity} seats available'),
             const SizedBox(height: 20),
             TextFormField(
-              decoration: const InputDecoration(labelText: 'Pilgrim name'),
+              autovalidateMode: AutovalidateMode.onUserInteraction,
+              decoration: const InputDecoration(
+                errorMaxLines: 3,
+                labelText: 'Pilgrim name',
+              ),
               textCapitalization: TextCapitalization.words,
-              validator: (value) =>
-                  value!.trim().isEmpty ? 'Enter a name' : null,
+              validator: BookingValidation.name,
               onSaved: (value) => name = value!.trim(),
             ),
             const SizedBox(height: 16),
-            TextFormField(
-              decoration: const InputDecoration(labelText: 'Mobile number'),
-              keyboardType: TextInputType.phone,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              validator: (value) =>
-                  BookingRequest.validPhone(value!) ? null : 'Enter 10 digits',
-              onSaved: (value) => phone = value!,
-            ),
+            MobileNumberField(onSaved: (value) => phone = value),
             const SizedBox(height: 16),
             TextFormField(
+              autovalidateMode: AutovalidateMode.onUserInteraction,
               initialValue: '1',
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
+                errorMaxLines: 3,
                 labelText: 'Seats (1–${trip.remainingSeats})',
               ),
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              validator: (value) {
-                final count = int.tryParse(value!) ?? 0;
-                return count < 1 || count > trip.remainingSeats
-                    ? 'Check seat count'
-                    : null;
-              },
-              onSaved: (value) => seats = int.parse(value!),
+              validator: (value) =>
+                  BookingValidation.seats(value, trip.remainingSeats),
+              onSaved: (value) => seats = int.parse(value!.trim()),
             ),
           ],
         ),

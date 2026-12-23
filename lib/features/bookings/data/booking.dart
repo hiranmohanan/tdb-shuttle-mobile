@@ -12,9 +12,6 @@ class BookingRequest {
   final String name;
   final String phone;
   final int seats;
-
-  static bool validPhone(String value) =>
-      RegExp(r'^\d{10}$').hasMatch(value.trim());
 }
 
 class Booking {

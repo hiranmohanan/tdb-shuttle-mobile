@@ -44,7 +44,7 @@ void main() {
         BookingRequest(
           tripId: first.id,
           name: 'Anu',
-          phone: '9876543210',
+          phone: '+919876543210',
           seats: 1,
         ),
       ),
@@ -64,7 +64,7 @@ void main() {
       final route = routes.first;
       final day = DateTime(2030, 1, 2);
       final trip = (await api.getTrips(route.id, day)).first;
-      const phone = '9876543210';
+      const phone = '+919876543210';
       BookingRequest request(int seats) => BookingRequest(
         tripId: trip.id,
         name: 'Anu',
@@ -87,7 +87,7 @@ void main() {
         )).first.remainingSeats,
         trip.capacity,
       );
-      expect(await api.getBookings('1234567890'), isEmpty);
+      expect(await api.getBookings('+911234567890'), isEmpty);
       expect((await api.getBookings(phone)).single.id, booking.id);
       await api.cancelBooking(booking.id);
       await expectLater(api.cancelBooking(booking.id), invalid);

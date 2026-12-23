@@ -44,6 +44,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('My bookings'));
     await tester.pumpAndSettle();
+    expect(find.text('Bookings for +919876543210'), findsOneWidget);
     expect(find.textContaining('Anu'), findsOneWidget);
     await tester.tap(find.text('Cancel booking'));
     await tester.pumpAndSettle();

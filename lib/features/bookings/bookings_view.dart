@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'bloc/booking_bloc.dart';
 import 'data/booking.dart';
+import 'mobile_number_field.dart';
 
 class BookingsView extends StatelessWidget {
   const BookingsView({super.key});
@@ -106,31 +106,35 @@ class _SearchForm extends StatefulWidget {
 }
 
 class _SearchFormState extends State<_SearchForm> {
-  late String phone = widget.phone;
+  final _form = GlobalKey<FormState>();
+  late String phone;
+
+  void _search() {
+    if (widget.busy || !_form.currentState!.validate()) return;
+    _form.currentState!.save();
+    context.read<BookingBloc>().add(BookingsRequested(phone));
+  }
+
   @override
   Widget build(BuildContext context) {
-    final bloc = context.read<BookingBloc>();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        TextFormField(
-          initialValue: phone,
-          keyboardType: TextInputType.phone,
-          textInputAction: TextInputAction.search,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          onFieldSubmitted: (value) => bloc.add(BookingsRequested(value)),
-          decoration: const InputDecoration(labelText: 'Mobile number'),
-          enabled: !widget.busy,
-          onChanged: (value) => phone = value,
-        ),
-        const SizedBox(height: 12),
-        FilledButton(
-          onPressed: widget.busy
-              ? null
-              : () => bloc.add(BookingsRequested(phone)),
-          child: const Text('Find bookings'),
-        ),
-      ],
+    return Form(
+      key: _form,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          MobileNumberField(
+            initialPhone: widget.phone,
+            enabled: !widget.busy,
+            onSaved: (value) => phone = value,
+            onSearch: _search,
+          ),
+          const SizedBox(height: 12),
+          FilledButton(
+            onPressed: widget.busy ? null : _search,
+            child: const Text('Find bookings'),
+          ),
+        ],
+      ),
     );
   }
 }
