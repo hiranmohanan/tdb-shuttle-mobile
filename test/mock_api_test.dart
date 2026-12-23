@@ -1,15 +1,37 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tdb_shuttle_mobile/api/api_service.dart';
 import 'package:tdb_shuttle_mobile/api/mock_api_service.dart';
+import 'package:tdb_shuttle_mobile/api/mock_data.dart';
 import 'package:tdb_shuttle_mobile/features/bookings/data/booking.dart';
 import 'package:tdb_shuttle_mobile/features/trips/data/trip_repository.dart';
 
 void main() {
+  test(
+    'Empty and unavailable routes behave differently in both directions',
+    () async {
+      final api = MockApiService(delay: Duration.zero);
+      final day = DateTime(2030, 1, 2);
+      final routes = await api.getRoutes();
+      expect(routes, containsAll([...emptyRoutes, unavailableRoute]));
+      expect(emptyRoutes, hasLength(2));
+      for (final route in emptyRoutes) {
+        expect(await api.getTrips(route.id, day), isEmpty);
+        expect(await api.getTrips(route.reversed.id, day), isEmpty);
+      }
+      for (final route in [unavailableRoute, unavailableRoute.reversed]) {
+        await expectLater(
+          api.getTrips(route.id, day),
+          throwsA(isA<ApiException>()),
+        );
+      }
+    },
+  );
+
   test('Each direction has its own fixed daily timetable', () async {
     final api = MockApiService(delay: Duration.zero);
     final day = DateTime(2030, 1, 2);
     final timetables = <String>{};
-    for (final route in await api.getRoutes()) {
+    for (final route in scheduledRoutes) {
       for (final direction in [route, route.reversed]) {
         final trips = await api.getTrips(direction.id, day);
         expect(trips, isNotEmpty);
@@ -60,7 +82,7 @@ void main() {
         now: () => DateTime(2030),
       );
       final routes = await api.getRoutes();
-      expect(routes, hasLength(4));
+      expect(routes, hasLength(7));
       final route = routes.first;
       final day = DateTime(2030, 1, 2);
       final trip = (await api.getTrips(route.id, day)).first;

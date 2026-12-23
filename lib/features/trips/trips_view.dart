@@ -80,16 +80,33 @@ class TripsView extends StatelessWidget {
         if (state.loading)
           const LinearProgressIndicator()
         else if (state.error != null) ...[
-          Text(state.error!),
+          const SizedBox(height: 24),
+          Icon(
+            Icons.cloud_off_outlined,
+            size: 36,
+            color: Theme.of(context).colorScheme.error,
+          ),
+          const SizedBox(height: 12),
+          Text(state.error!, textAlign: TextAlign.center),
           TextButton(
             onPressed: () => bloc.add(const TripsRequested()),
             child: const Text('Retry'),
           ),
         ] else if (state.trips.isEmpty) ...[
+          const SizedBox(height: 24),
+          const Icon(Icons.event_busy_outlined, size: 36),
+          const SizedBox(height: 12),
           Text(
             isToday
-                ? 'No more departures today.'
-                : 'No departures available for this date.',
+                ? 'No upcoming trips today'
+                : 'No trips available for this date',
+            style: Theme.of(context).textTheme.titleMedium,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Choose another route or date.',
+            textAlign: TextAlign.center,
           ),
           if (isToday)
             TextButton(

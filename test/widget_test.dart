@@ -4,6 +4,38 @@ import 'package:tdb_shuttle_mobile/main.dart';
 import 'package:tdb_shuttle_mobile/api/mock_api_service.dart';
 
 void main() {
+  testWidgets('Route picker distinguishes empty trips from a fetch failure', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const ShuttleApp());
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+
+    Future<void> selectRoute(String id) async {
+      final picker = tester.widget<DropdownButtonFormField<String>>(
+        find.byType(DropdownButtonFormField<String>),
+      );
+      picker.onChanged!(id);
+      await tester.pumpAndSettle();
+    }
+
+    for (final id in ['5', '6']) {
+      await selectRoute(id);
+      expect(find.text('No upcoming trips today'), findsOneWidget);
+      expect(find.text('Retry'), findsNothing);
+      expect(find.text('Book'), findsNothing);
+    }
+    await selectRoute('7');
+    expect(find.text('Pamba → Unavailable').hitTestable(), findsOneWidget);
+    expect(find.textContaining('Unable to fetch trips'), findsOneWidget);
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(find.text('Retry'), findsOneWidget);
+    await selectRoute('5');
+    expect(find.text('Retry'), findsNothing);
+    expect(find.text('No upcoming trips today'), findsOneWidget);
+  });
+
   testWidgets('Splash lasts two seconds and home supports both directions', (
     tester,
   ) async {

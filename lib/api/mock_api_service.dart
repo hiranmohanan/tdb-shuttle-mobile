@@ -29,6 +29,10 @@ class MockApiService implements ApiService {
           (r) => r.id == routeId,
           orElse: () => throw const ApiException('Unknown route.'),
         );
+    if (routeId == unavailableRoute.id ||
+        routeId == unavailableRoute.reversed.id) {
+      throw const ApiException('Unable to fetch trips for this route.');
+    }
     final result = <Trip>[];
     for (final slot in schedules[route.id] ?? const <ScheduledDeparture>[]) {
       final time = slot.on(date);

@@ -1,11 +1,19 @@
 import '../features/trips/data/trip.dart';
 
-const routes = [
+const scheduledRoutes = [
   ShuttleRoute('1', 'Nirakkal', 'Pamba'),
   ShuttleRoute('2', 'Pamba', 'Pathanthitta'),
   ShuttleRoute('3', 'Nirakkal', 'Adoor'),
   ShuttleRoute('4', 'Pamba', 'Adoor'),
 ];
+
+const emptyRoutes = [
+  ShuttleRoute('5', 'Nirakkal', 'Pathanthitta'),
+  ShuttleRoute('6', 'Adoor', 'Pathanthitta'),
+];
+
+const unavailableRoute = ShuttleRoute('7', 'Pamba', 'Unavailable');
+const routes = [...scheduledRoutes, ...emptyRoutes, unavailableRoute];
 
 // Daily mock services keyed by directional route ID. Times use a 24-hour clock.
 const schedules = <String, List<ScheduledDeparture>>{

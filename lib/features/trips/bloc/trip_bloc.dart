@@ -79,7 +79,7 @@ class TripBloc extends Bloc<TripsRequested, TripState> {
             date: day,
             routes: routes,
             route: selected,
-            error: 'Unable to load shuttles.',
+            error: 'Unable to fetch trips. Please try again.',
           ),
         );
       }
