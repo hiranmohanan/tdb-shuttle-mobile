@@ -1,3 +1,5 @@
+import '../../../api/app_issue.dart';
+
 abstract final class BookingValidation {
   // Allow local scripts, combining marks, initials and common name separators.
   static final _name = RegExp(
@@ -7,19 +9,19 @@ abstract final class BookingValidation {
   static const countryCode = '+91';
   static final _phone = RegExp(r'^\+91[0-9]{10}$');
 
-  static String? name(String? value) {
+  static AppIssue? name(String? value) {
     final text = value?.trim() ?? '';
-    if (text.isEmpty) return 'Enter the pilgrim’s name';
+    if (text.isEmpty) return AppIssue.nameRequired;
     if (!_name.hasMatch(text)) {
-      return 'Enter a valid name without digits or symbols';
+      return AppIssue.invalidName;
     }
     return null;
   }
 
-  static String? phone(String? value) {
+  static AppIssue? phone(String? value) {
     final text = value ?? '';
-    if (text.isEmpty || text == countryCode) return 'Enter a mobile number';
-    if (!_phone.hasMatch(text)) return 'Enter 10 digits after +91';
+    if (text.isEmpty || text == countryCode) return AppIssue.phoneRequired;
+    if (!_phone.hasMatch(text)) return AppIssue.invalidPhone;
     return null;
   }
 
@@ -29,19 +31,19 @@ abstract final class BookingValidation {
       phone == cancellationDemoNumber ||
       phone == '$countryCode$cancellationDemoNumber';
 
-  static String? lookupPhone(String value) =>
+  static AppIssue? lookupPhone(String value) =>
       isCancellationDemo(value) ? null : phone(value);
 
-  static String? seats(String? value, int available) {
+  static AppIssue? seats(String? value, int available) {
     final text = value?.trim() ?? '';
-    if (text.isEmpty) return 'Enter the number of seats';
+    if (text.isEmpty) return AppIssue.seatsRequired;
     final count = int.tryParse(text, radix: 10);
     if (count == null || count < 1 || !RegExp(r'^[0-9]+$').hasMatch(text)) {
-      return 'Enter a whole number of at least 1';
+      return AppIssue.invalidSeats;
     }
-    if (available == 0) return 'No seats available';
+    if (available == 0) return AppIssue.noSeats;
     if (count > available) {
-      return 'Only $available ${available == 1 ? "seat" : "seats"} available';
+      return AppIssue.seatsLimit;
     }
     return null;
   }

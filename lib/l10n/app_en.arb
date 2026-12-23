@@ -1,0 +1,197 @@
+{
+  "@@locale": "en",
+  "appTitle": "Pilgrim Shuttle",
+  "switchLanguage": "Change language",
+  "bookSeats": "Book seats",
+  "myBookings": "My bookings",
+  "route": "Route",
+  "reverseRoute": "Reverse route",
+  "todayDepartures": "Today’s departures",
+  "scheduledDepartures": "Scheduled departures",
+  "retry": "Retry",
+  "noToday": "No upcoming trips today",
+  "noTrips": "No trips available for this date",
+  "chooseAnother": "Choose another route or date.",
+  "tomorrow": "Show tomorrow",
+  "availability": "{remaining} of {capacity} seats available",
+  "@availability": {
+    "placeholders": {
+      "remaining": {
+        "type": "int"
+      },
+      "capacity": {
+        "type": "int"
+      }
+    }
+  },
+  "bookingSeats": "Booking seats",
+  "full": "Full",
+  "book": "Book",
+  "pilgrimName": "Pilgrim name",
+  "mobile": "Mobile number",
+  "seats": "Seats (1–{count})",
+  "@seats": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookingFailed": "Booking failed",
+  "viewTrips": "View trips",
+  "back": "Back",
+  "booking": "Booking…",
+  "confirm": "Confirm booking",
+  "cancelling": "Cancelling booking…",
+  "bookingsFor": "Bookings for {phone}",
+  "@bookingsFor": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "noBookings": "No bookings found.",
+  "details": "{id} · {name} · Seats: {count}",
+  "@details": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "departed": "Departed",
+  "cancelTitle": "Cancel {id}?",
+  "@cancelTitle": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "releaseSeats": "All seats in this booking will be released.",
+  "keep": "Keep booking",
+  "yesCancel": "Yes, cancel",
+  "cancelBooking": "Cancel booking",
+  "findBookings": "Find bookings",
+  "confirmed": "Booking {id} confirmed.",
+  "@confirmed": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelled": "Booking {id} cancelled. Seats released.",
+  "@cancelled": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelFailed": "Cancellation failed for {id}. {reason}",
+  "@cancelFailed": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "nirakkal": "Nirakkal",
+  "pamba": "Pamba",
+  "pampa": "Pampa",
+  "adoor": "Adoor",
+  "pathanthitta": "Pathanthitta",
+  "unavailable": "Unavailable",
+  "nowhere": "Nowhere",
+  "nameRequired": "Enter the pilgrim’s name",
+  "invalidName": "Enter a valid name without digits or symbols",
+  "phoneRequired": "Enter a mobile number",
+  "invalidPhone": "Enter 10 digits after +91",
+  "seatsRequired": "Enter the number of seats",
+  "invalidSeats": "Enter a whole number of at least 1",
+  "noSeats": "No seats available",
+  "seatsLimit": "{count, plural, =1{Only 1 seat available} other{Only {count} seats available}}",
+  "@seatsLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "unknownRoute": "This route is unavailable.",
+  "fetchTrips": "Unable to fetch trips. Please try again.",
+  "unknownTrip": "Unknown trip.",
+  "reservationFailed": "Could not confirm your booking. No seats were reserved.",
+  "stillConfirmed": "Your booking is still confirmed. No seats were released.",
+  "unknownBooking": "Unknown booking.",
+  "alreadyCancelled": "Booking already cancelled.",
+  "alreadyDeparted": "This shuttle has already departed.",
+  "tryAgain": "Please try again.",
+  "chooseRoute": "Choose a shuttle route",
+  "chooseDate": "Choose travel date. Selected: {date}",
+  "@chooseDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "bookTrip": "Book seats on {route} at {time}",
+  "@bookTrip": {
+    "placeholders": {
+      "route": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "fullTrip": "No seats available on {route} at {time}",
+  "@fullTrip": {
+    "placeholders": {
+      "route": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelTrip": "Cancel booking {id} for {route}, {time}",
+  "@cancelTrip": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      },
+      "route": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "confirmCancel": "Confirm cancellation of booking {id}",
+  "@confirmCancel": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "closeBooking": "Close the booking form",
+  "reloadTrips": "Retry loading departures",
+  "retryBooking": "Retry booking these seats"
+}

@@ -1,3 +1,4 @@
+import 'app_issue.dart';
 import '../features/bookings/data/booking.dart';
 import '../features/trips/data/trip.dart';
 
@@ -10,12 +11,13 @@ abstract interface class ApiService {
 }
 
 class ApiException implements Exception {
-  const ApiException(this.message);
-  final String message;
+  const ApiException(this.issue, {this.available});
+  final AppIssue issue;
+  final int? available;
   @override
-  String toString() => message;
+  String toString() => issue.name;
 }
 
 class TripDepartedException extends ApiException {
-  const TripDepartedException() : super('This shuttle has already departed.');
+  const TripDepartedException() : super(AppIssue.alreadyDeparted);
 }

@@ -1,18 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api/api_service.dart';
 import 'api/mock_api_service.dart';
 import 'features/bookings/data/booking_repository.dart';
 import 'features/home/home_page.dart';
+import 'features/settings/bloc/language_bloc.dart';
 import 'features/splash/splash_page.dart';
 import 'features/trips/data/trip_link.dart';
 import 'features/trips/data/trip_repository.dart';
+import 'l10n/generated/app_localizations.dart';
 
-void main() => runApp(const ShuttleApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final preferences = await SharedPreferences.getInstance();
+  runApp(ShuttleApp(preferences: preferences));
+}
 
 class ShuttleApp extends StatefulWidget {
-  const ShuttleApp({super.key, this.api, this.now});
+  const ShuttleApp({super.key, this.api, this.now, this.preferences});
+  final SharedPreferences? preferences;
   final ApiService? api;
   final DateTime Function()? now;
 
@@ -75,18 +83,31 @@ class _ShuttleAppState extends State<ShuttleApp> with WidgetsBindingObserver {
             BookingRepository(context.read<ApiService>(), now: widget.now),
       ),
     ],
-    child: MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'Pilgrim Shuttle',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff135747)),
-        scaffoldBackgroundColor: Colors.white,
-        inputDecorationTheme: const InputDecorationTheme(
-          border: OutlineInputBorder(),
+    child: BlocProvider(
+      create: (_) => LanguageBloc(widget.preferences),
+      child: BlocBuilder<LanguageBloc, Locale?>(
+        builder: (context, locale) => MaterialApp(
+          locale: locale,
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          debugShowCheckedModeBanner: false,
+          onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
+          theme: ThemeData(
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: const Color(0xff135747),
+            ),
+            scaffoldBackgroundColor: Colors.white,
+            inputDecorationTheme: const InputDecorationTheme(
+              border: OutlineInputBorder(),
+            ),
+          ),
+          navigatorKey: _navigator,
+          home: SplashPage(
+            link: _initialLink,
+            onReady: () => _homeReady = true,
+          ),
         ),
       ),
-      navigatorKey: _navigator,
-      home: SplashPage(link: _initialLink, onReady: () => _homeReady = true),
     ),
   );
 }

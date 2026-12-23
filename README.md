@@ -105,3 +105,11 @@ In **My bookings**, enter `987654322` after the fixed +91 prefix and tap **Find 
 - The ride three calendar days ahead always fails cancellation. Confirm the error says the booking remains confirmed.
 - The most recent scheduled departure shows **Departed** and has no cancellation button.
 - For a successful cancellation, book a future trip using a normal ten-digit number, then cancel it in **My bookings**. The row disappears immediately. Only a refresh during the two-second request shows **Cancelling booking…**. The row stays hidden on success and returns on failure. Check the success message and restored seat count.
+
+## Language and text size
+
+Tap the translate icon on Home and select **മലയാളം** or **English**. A check mark shows the current language. The app uses the device language on first launch when supported, falls back to English, and remembers a manual selection. Dates and departure times use the selected locale and respect the device's 24-hour clock preference.
+
+Change text size in the device accessibility settings. At large sizes, scroll the trip list and dialogs vertically and swipe between tabs. The app preserves the device text scale when switching languages.
+
+Edit translations in `lib/l10n/app_en.arb` and `lib/l10n/app_ml.arb`. Run `flutter gen-l10n` to regenerate the Dart files and `flutter test test/localization_test.dart` to verify the language switch, date picker, booking forms and text scaling.

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../l10n/localization.dart';
 import '../home/home_page.dart';
 import '../trips/data/trip_link.dart';
 import 'bloc/splash_bloc.dart';
@@ -23,25 +24,30 @@ class SplashPage extends StatelessWidget {
         }
         return Scaffold(
           backgroundColor: Theme.of(context).colorScheme.primary,
-          body: const Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.directions_bus_rounded,
-                  size: 72,
-                  color: Colors.white,
+          body: SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.directions_bus_rounded,
+                      size: 72,
+                      color: Colors.white,
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      context.strings.appTitle,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
                 ),
-                SizedBox(height: 16),
-                Text(
-                  'Pilgrim Shuttle',
-                  style: TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         );

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../api/app_issue.dart';
 import '../data/trip.dart';
 import '../data/trip_repository.dart';
 
@@ -20,7 +21,7 @@ class TripState {
   final ShuttleRoute? route;
   final List<Trip> trips;
   final bool loading;
-  final String? error;
+  final AppIssue? error;
 }
 
 final class TripsRequested {
@@ -69,7 +70,7 @@ class TripBloc extends Bloc<TripsRequested, TripState> {
               TripState(
                 date: day,
                 routes: routes,
-                error: 'This route is unavailable.',
+                error: AppIssue.unknownRoute,
               ),
             );
           }
@@ -98,7 +99,7 @@ class TripBloc extends Bloc<TripsRequested, TripState> {
             date: day,
             routes: routes,
             route: selected,
-            error: 'Unable to fetch trips. Please try again.',
+            error: AppIssue.fetchTrips,
           ),
         );
       }
