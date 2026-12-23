@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../bookings/bloc/booking_bloc.dart';
 import '../bookings/booking_form.dart';
-import '../bookings/data/booking.dart';
 import 'bloc/trip_bloc.dart';
 
 class TripsView extends StatelessWidget {
@@ -13,7 +12,7 @@ class TripsView extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.watch<TripBloc>().state;
     final bloc = context.read<TripBloc>();
-    final busy = context.select((BookingBloc b) => b.state.busy);
+    final booking = context.watch<BookingBloc>().state;
     final route = state.route;
     final isToday = DateUtils.isSameDay(state.date, DateTime.now());
     final dates = MaterialLocalizations.of(context);
@@ -129,20 +128,28 @@ class TripsView extends StatelessWidget {
                 '${trip.remainingSeats} of ${trip.capacity} seats available',
               ),
               trailing: FilledButton(
-                onPressed: busy || trip.remainingSeats == 0
+                onPressed: booking.busy || trip.remainingSeats == 0
                     ? null
-                    : () async {
-                        final request = await showDialog<BookingRequest>(
+                    : () {
+                        final bookingBloc = context.read<BookingBloc>();
+                        showDialog<void>(
                           context: context,
-                          builder: (_) => BookingForm(trip: trip),
+                          barrierDismissible: false,
+                          builder: (_) => BlocProvider.value(
+                            value: bookingBloc,
+                            child: BookingForm(trip: trip),
+                          ),
                         );
-                        if (request != null && context.mounted) {
-                          context.read<BookingBloc>().add(
-                            BookingSubmitted(request),
-                          );
-                        }
                       },
-                child: Text(trip.remainingSeats == 0 ? 'Full' : 'Book'),
+                child: booking.busy && booking.submission?.tripId == trip.id
+                    ? const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          semanticsLabel: 'Booking seats',
+                        ),
+                      )
+                    : Text(trip.remainingSeats == 0 ? 'Full' : 'Book'),
               ),
             ),
       ],

@@ -2,6 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tdb_shuttle_mobile/main.dart';
 import 'package:tdb_shuttle_mobile/api/mock_api_service.dart';
+import 'package:tdb_shuttle_mobile/features/bookings/data/booking.dart';
+
+class _LostResponseApi extends MockApiService {
+  _LostResponseApi(DateTime day) : super(now: () => day);
+  String? firstId;
+
+  @override
+  Future<Booking> createBooking(BookingRequest request) async {
+    final confirmed = await super.createBooking(request);
+    if (firstId == null) {
+      firstId = confirmed.id;
+      throw Exception('The response was lost after the reservation.');
+    }
+    return confirmed;
+  }
+}
 
 void main() {
   testWidgets('Splash lasts two seconds and home supports both directions', (
@@ -85,6 +101,36 @@ void main() {
       expect(await bookings, isEmpty);
       final departed = (await trips).first;
       expect(departed.remainingSeats, departed.capacity);
+    },
+  );
+
+  testWidgets(
+    'Retry after a lost response confirms the original reservation once',
+    (tester) async {
+      final day = DateTime(2030, 1, 2);
+      final api = _LostResponseApi(day);
+      await tester.pumpWidget(ShuttleApp(api: api, now: () => day));
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Book').first);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField).at(0), 'Anu');
+      await tester.enterText(find.byType(TextFormField).at(1), '9876543210');
+      await tester.enterText(find.byType(TextFormField).at(2), '2');
+      await tester.tap(find.text('Confirm booking'));
+      await tester.pumpAndSettle();
+      expect(find.text('Booking failed'), findsOneWidget);
+      expect(find.text('Anu'), findsOneWidget);
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Booking ${api.firstId} confirmed.'), findsOneWidget);
+      final bookings = api.getBookings('+919876543210');
+      final trips = api.getTrips('1', day);
+      await tester.pump(api.delay);
+      expect((await bookings).single.id, api.firstId);
+      final first = (await trips).first;
+      expect(first.remainingSeats, first.capacity - 2);
     },
   );
 }

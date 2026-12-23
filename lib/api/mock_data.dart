@@ -18,7 +18,18 @@ const unavailableRoute = ShuttleRoute(
   'Unavailable',
   code: 'PMB-UNA',
 );
-const routes = [...scheduledRoutes, ...emptyRoutes, unavailableRoute];
+const bookingFailureRoute = ShuttleRoute(
+  '8',
+  'Pampa',
+  'Nowhere',
+  code: 'PMB-NOW',
+);
+const routes = [
+  ...scheduledRoutes,
+  ...emptyRoutes,
+  unavailableRoute,
+  bookingFailureRoute,
+];
 
 // Daily mock services keyed by directional route ID. Times use a 24-hour clock.
 const schedules = <String, List<ScheduledDeparture>>{
@@ -69,5 +80,15 @@ const schedules = <String, List<ScheduledDeparture>>{
     ScheduledDeparture(11, 10, 36),
     ScheduledDeparture(16, 5, 40),
     ScheduledDeparture(21, 35, 36),
+  ],
+  '8': [
+    ScheduledDeparture(7, 30, 40),
+    ScheduledDeparture(15, 30, 36),
+    ScheduledDeparture(23, 55, 40),
+  ],
+  '8-return': [
+    ScheduledDeparture(8, 45, 40),
+    ScheduledDeparture(16, 45, 36),
+    ScheduledDeparture(23, 50, 40),
   ],
 };

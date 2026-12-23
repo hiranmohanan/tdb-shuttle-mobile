@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:tdb_shuttle_mobile/api/mock_api_service.dart';
+import 'package:tdb_shuttle_mobile/features/bookings/bloc/booking_bloc.dart';
+import 'package:tdb_shuttle_mobile/features/bookings/data/booking_repository.dart';
 import 'package:tdb_shuttle_mobile/features/bookings/booking_form.dart';
 import 'package:tdb_shuttle_mobile/features/bookings/data/booking_validation.dart';
 import 'package:tdb_shuttle_mobile/features/trips/data/trip.dart';
@@ -37,13 +41,16 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: BookingForm(
-            trip: Trip(
-              id: '1',
-              route: const ShuttleRoute('1', 'Nirakkal', 'Pamba'),
-              departure: DateTime(2030),
-              capacity: 40,
-              remainingSeats: 2,
+          body: BlocProvider(
+            create: (_) => BookingBloc(BookingRepository(MockApiService())),
+            child: BookingForm(
+              trip: Trip(
+                id: '1',
+                route: const ShuttleRoute('1', 'Nirakkal', 'Pamba'),
+                departure: DateTime(2030),
+                capacity: 40,
+                remainingSeats: 2,
+              ),
             ),
           ),
         ),
