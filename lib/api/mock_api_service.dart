@@ -64,7 +64,7 @@ class MockApiService implements ApiService {
     final trip = _trips[request.tripId];
     if (trip == null) throw const ApiException('Unknown trip.');
     if (!trip.departure.isAfter(_now())) {
-      throw const ApiException('This shuttle has departed.');
+      throw const TripDepartedException();
     }
     final error =
         BookingValidation.name(request.name) ??
@@ -101,7 +101,7 @@ class MockApiService implements ApiService {
       throw const ApiException('Booking already cancelled.');
     }
     if (!booking.departure.isAfter(_now())) {
-      throw const ApiException('This shuttle has departed.');
+      throw const TripDepartedException();
     }
     _adjustSeats(_trips[booking.request.tripId]!, booking.request.seats);
     return _bookings[bookingId] = booking.cancel();

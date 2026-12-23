@@ -27,10 +27,31 @@ class HomePage extends StatelessWidget {
       length: 2,
       child: BlocListener<BookingBloc, BookingState>(
         listener: (context, state) {
-          if (state.changed) {
+          if (state.changed || state.tripDeparted) {
             context.read<TripBloc>().add(const TripsRequested());
           }
-          if (state.message != null) {
+          if (state.tripDeparted) {
+            ScaffoldMessenger.of(context).hideCurrentSnackBar();
+            showDialog<void>(
+              context: context,
+              builder: (dialogContext) => AlertDialog(
+                icon: const Icon(Icons.departure_board_outlined),
+                title: const Text('Booking failed'),
+                content: Text(
+                  '${state.message} No seats were booked. Please choose another departure.',
+                ),
+                actions: [
+                  FilledButton(
+                    onPressed: () {
+                      Navigator.pop(dialogContext);
+                      DefaultTabController.of(context).animateTo(0);
+                    },
+                    child: const Text('View trips'),
+                  ),
+                ],
+              ),
+            );
+          } else if (state.message != null) {
             ScaffoldMessenger.of(context)
               ..hideCurrentSnackBar()
               ..showSnackBar(SnackBar(content: Text(state.message!)));

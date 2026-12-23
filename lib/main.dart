@@ -10,15 +10,19 @@ import 'features/trips/data/trip_repository.dart';
 void main() => runApp(const ShuttleApp());
 
 class ShuttleApp extends StatelessWidget {
-  const ShuttleApp({super.key, this.api});
+  const ShuttleApp({super.key, this.api, this.now});
   final ApiService? api;
+  final DateTime Function()? now;
 
   @override
   Widget build(BuildContext context) => MultiRepositoryProvider(
     providers: [
-      RepositoryProvider<ApiService>(create: (_) => api ?? MockApiService()),
+      RepositoryProvider<ApiService>(
+        create: (_) => api ?? MockApiService(now: now),
+      ),
       RepositoryProvider(
-        create: (context) => TripRepository(context.read<ApiService>()),
+        create: (context) =>
+            TripRepository(context.read<ApiService>(), now: now),
       ),
       RepositoryProvider(
         create: (context) => BookingRepository(context.read<ApiService>()),

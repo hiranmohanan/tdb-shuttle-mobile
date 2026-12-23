@@ -48,7 +48,7 @@ void main() {
           seats: 1,
         ),
       ),
-      throwsA(isA<ApiException>()),
+      throwsA(isA<TripDepartedException>()),
     );
   });
 
