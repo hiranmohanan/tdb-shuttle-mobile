@@ -120,6 +120,9 @@ class MockApiService implements ApiService {
 
   @override
   Future<List<Booking>> getBookings(String phone) => _call(() {
+    if (BookingValidation.isCancellationDemo(phone)) {
+      return cancellationDemoBookings(_now());
+    }
     final error = BookingValidation.phone(phone);
     if (error != null) throw ApiException(error);
     return _bookings.values
@@ -131,6 +134,12 @@ class MockApiService implements ApiService {
 
   @override
   Future<Booking> cancelBooking(String bookingId) => _call(() {
+    if (bookingId == cancellationFailureId) {
+      throw const ApiException(
+        'Your booking is still confirmed. No seats were released.',
+      );
+    }
+    if (bookingId == departedBookingId) throw const TripDepartedException();
     final booking = _bookings[bookingId];
     if (booking == null) throw const ApiException('Unknown booking.');
     if (booking.cancelled) {

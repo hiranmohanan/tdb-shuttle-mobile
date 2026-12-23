@@ -68,6 +68,7 @@ void main() {
     await tester.tap(find.text('Yes, cancel'));
     await tester.pumpAndSettle();
     expect(find.text('Cancelled'), findsOneWidget);
+    expect(find.textContaining('cancelled. Seats released.'), findsOneWidget);
   });
 
   testWidgets(

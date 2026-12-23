@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'bloc/booking_bloc.dart';
 import 'data/booking.dart';
+import 'data/booking_repository.dart';
 import 'mobile_number_field.dart';
 
 class BookingsView extends StatelessWidget {
@@ -60,7 +61,7 @@ class _BookingTile extends StatelessWidget {
         ),
         if (booking.cancelled)
           const Text('Cancelled')
-        else if (!time.isAfter(DateTime.now()))
+        else if (!time.isAfter(context.read<BookingRepository>().now()))
           const Text('Departed')
         else
           TextButton(
@@ -69,7 +70,9 @@ class _BookingTile extends StatelessWidget {
                 context: context,
                 builder: (context) => AlertDialog(
                   title: Text('Cancel ${booking.id}?'),
-                  content: const Text(
+                  content: Text(
+                    '${booking.route.label}\n'
+                    '${MaterialLocalizations.of(context).formatMediumDate(time)} · ${TimeOfDay.fromDateTime(time).format(context)}\n\n'
                     'All seats in this booking will be released.',
                   ),
                   actions: [

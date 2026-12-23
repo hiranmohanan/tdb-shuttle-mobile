@@ -2,7 +2,9 @@ import '../../../api/api_service.dart';
 import 'booking.dart';
 
 class BookingRepository {
-  BookingRepository(this._api);
+  BookingRepository(this._api, {DateTime Function()? now})
+    : now = now ?? DateTime.now;
+  final DateTime Function() now;
   final ApiService _api;
 
   Future<Booking> createBooking(BookingRequest request) =>

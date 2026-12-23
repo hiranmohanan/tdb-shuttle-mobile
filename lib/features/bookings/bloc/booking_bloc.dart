@@ -90,12 +90,15 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
                 for (final b in state.bookings)
                   b.id == bookingId ? cancelled : b,
               ],
-              message: 'Booking $bookingId cancelled.',
+              message: 'Booking $bookingId cancelled. Seats released.',
               changed: true,
             ),
           );
       }
     } catch (error) {
+      final reason = error is ApiException
+          ? error.message
+          : 'Please try again.';
       emit(
         BookingState(
           phone: state.phone,
@@ -103,7 +106,9 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
           submission: event is BookingSubmitted ? event.request : null,
           tripDeparted:
               event is BookingSubmitted && error is TripDepartedException,
-          message: error is ApiException ? error.message : 'Please try again.',
+          message: event is BookingCancellationRequested
+              ? 'Cancellation failed for ${event.bookingId}. $reason'
+              : reason,
         ),
       );
     }
