@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../l10n/localization.dart';
 import '../bookings/bloc/booking_bloc.dart';
 import '../bookings/booking_form.dart';
 import 'bloc/trip_bloc.dart';
@@ -10,6 +11,8 @@ class TripsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.strings;
+    final large = MediaQuery.textScalerOf(context).scale(14) > 18;
     final state = context.watch<TripBloc>().state;
     final bloc = context.read<TripBloc>();
     final booking = context.watch<BookingBloc>().state;
@@ -27,12 +30,13 @@ class TripsView extends StatelessWidget {
                   key: ValueKey(route.id),
                   initialValue: route.id,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Route'),
+                  itemHeight: null,
+                  decoration: InputDecoration(labelText: l.route),
                   items: [
                     for (final r in state.routes.expand((r) => [r, r.reversed]))
                       DropdownMenuItem(
                         value: r.id,
-                        child: Text(r.label, overflow: TextOverflow.ellipsis),
+                        child: Text(l.routeLabel(r)),
                       ),
                   ],
                   onChanged: (value) => bloc.add(
@@ -45,7 +49,7 @@ class TripsView extends StatelessWidget {
                 ),
               ),
               IconButton(
-                tooltip: 'Reverse route',
+                tooltip: l.reverseRoute,
                 onPressed: () =>
                     bloc.add(TripsRequested(route: route.reversed)),
                 icon: const Icon(Icons.swap_horiz),
@@ -72,7 +76,7 @@ class TripsView extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           Text(
-            isToday ? 'Today’s departures' : 'Scheduled departures',
+            isToday ? l.todayDepartures : l.scheduledDepartures,
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const Divider(),
@@ -87,27 +91,22 @@ class TripsView extends StatelessWidget {
             color: Theme.of(context).colorScheme.error,
           ),
           const SizedBox(height: 12),
-          Text(state.error!, textAlign: TextAlign.center),
+          Text(l.issue(state.error!), textAlign: TextAlign.center),
           TextButton(
             onPressed: () => bloc.add(const TripsRequested()),
-            child: const Text('Retry'),
+            child: Text(l.retry),
           ),
         ] else if (state.trips.isEmpty) ...[
           const SizedBox(height: 24),
           const Icon(Icons.event_busy_outlined, size: 36),
           const SizedBox(height: 12),
           Text(
-            isToday
-                ? 'No upcoming trips today'
-                : 'No trips available for this date',
+            isToday ? l.noToday : l.noTrips,
             style: Theme.of(context).textTheme.titleMedium,
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 4),
-          const Text(
-            'Choose another route or date.',
-            textAlign: TextAlign.center,
-          ),
+          Text(l.chooseAnother, textAlign: TextAlign.center),
           if (isToday)
             TextButton(
               onPressed: () => bloc.add(
@@ -115,17 +114,17 @@ class TripsView extends StatelessWidget {
                   date: DateUtils.addDaysToDate(DateTime.now(), 1),
                 ),
               ),
-              child: const Text('Show tomorrow'),
+              child: Text(l.tomorrow),
             ),
         ] else
           for (final trip in state.trips)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
+            _TripRow(
+              large: large,
               title: Text(
                 TimeOfDay.fromDateTime(trip.departure).format(context),
               ),
               subtitle: Text(
-                '${trip.remainingSeats} of ${trip.capacity} seats available',
+                l.availability(trip.remainingSeats, trip.capacity),
               ),
               trailing: FilledButton(
                 onPressed:
@@ -145,16 +144,51 @@ class TripsView extends StatelessWidget {
                         );
                       },
                 child: booking.busy && booking.submission?.tripId == trip.id
-                    ? const SizedBox.square(
+                    ? SizedBox.square(
                         dimension: 18,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          semanticsLabel: 'Booking seats',
+                          semanticsLabel: l.bookingSeats,
                         ),
                       )
-                    : Text(trip.remainingSeats == 0 ? 'Full' : 'Book'),
+                    : Text(trip.remainingSeats == 0 ? l.full : l.book),
               ),
             ),
+      ],
+    );
+  }
+}
+
+class _TripRow extends StatelessWidget {
+  const _TripRow({
+    required this.large,
+    required this.title,
+    required this.subtitle,
+    required this.trailing,
+  });
+  final bool large;
+  final Widget title;
+  final Widget subtitle;
+  final Widget trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!large) {
+      return ListTile(
+        contentPadding: EdgeInsets.zero,
+        title: title,
+        subtitle: subtitle,
+        trailing: trailing,
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        title,
+        subtitle,
+        const SizedBox(height: 8),
+        trailing,
+        const Divider(),
       ],
     );
   }

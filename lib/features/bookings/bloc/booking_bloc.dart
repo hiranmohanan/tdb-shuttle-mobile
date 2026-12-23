@@ -2,8 +2,12 @@ import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../api/api_service.dart';
+import '../../../l10n/generated/app_localizations.dart';
+import '../../../l10n/localization.dart';
 import '../data/booking.dart';
 import '../data/booking_repository.dart';
+
+typedef BookingMessage = String Function(AppLocalizations strings);
 
 class BookingState {
   const BookingState({
@@ -23,7 +27,7 @@ class BookingState {
   final bool cancelling;
   final bool showCancellationProgress;
   final BookingRequest? submission;
-  final String? message;
+  final BookingMessage? message;
   final bool changed;
   final bool tripDeparted;
 }
@@ -65,7 +69,7 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
   BookingState _snapshot({
     String? phone,
     bool busy = false,
-    String? message,
+    BookingMessage? message,
     bool changed = false,
     BookingRequest? submission,
     bool tripDeparted = false,
@@ -91,8 +95,10 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
     tripDeparted: tripDeparted,
   );
 
-  String _reason(Object error) =>
-      error is ApiException ? error.message : 'Please try again.';
+  BookingMessage _reason(Object error) =>
+      (strings) => error is ApiException
+      ? strings.issue(error.issue, available: error.available)
+      : strings.tryAgain;
 
   Future<void> _load(
     BookingsRequested event,
@@ -127,7 +133,7 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
         _snapshot(
           submission: request,
           phone: request.phone,
-          message: 'Booking ${booking.id} confirmed.',
+          message: (strings) => strings.confirmed(booking.id),
           changed: true,
         ),
       );
@@ -164,7 +170,8 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
       emit(
         _snapshot(
           busy: state.busy,
-          message: 'Cancellation failed for $id. ${_reason(error)}',
+          message: (strings) =>
+              strings.cancelFailed(id, _reason(error)(strings)),
         ),
       );
       return;
@@ -173,7 +180,7 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
     emit(
       _snapshot(
         busy: state.busy,
-        message: 'Booking $id cancelled. Seats released.',
+        message: (strings) => strings.cancelled(id),
         changed: true,
       ),
     );

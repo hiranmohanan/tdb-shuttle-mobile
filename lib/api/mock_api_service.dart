@@ -2,6 +2,7 @@ import '../features/bookings/data/booking.dart';
 import '../features/bookings/data/booking_validation.dart';
 import '../features/trips/data/trip.dart';
 import 'api_service.dart';
+import 'app_issue.dart';
 import 'mock_data.dart';
 
 typedef _BookingKey = ({String tripId, String name, String phone, int seats});
@@ -40,11 +41,11 @@ class MockApiService implements ApiService {
         .expand((r) => [r, r.reversed])
         .firstWhere(
           (r) => r.id == routeId,
-          orElse: () => throw const ApiException('Unknown route.'),
+          orElse: () => throw const ApiException(AppIssue.unknownRoute),
         );
     if (routeId == unavailableRoute.id ||
         routeId == unavailableRoute.reversed.id) {
-      throw const ApiException('Unable to fetch trips for this route.');
+      throw const ApiException(AppIssue.fetchTrips);
     }
     final result = <Trip>[];
     for (final slot in schedules[route.id] ?? const <ScheduledDeparture>[]) {
@@ -93,7 +94,7 @@ class MockApiService implements ApiService {
     final existing = _confirmed[key];
     if (existing != null) return existing;
     final trip = _trips[request.tripId];
-    if (trip == null) throw const ApiException('Unknown trip.');
+    if (trip == null) throw const ApiException(AppIssue.unknownTrip);
     if (!trip.departure.isAfter(_now())) {
       throw const TripDepartedException();
     }
@@ -101,12 +102,12 @@ class MockApiService implements ApiService {
         BookingValidation.name(request.name) ??
         BookingValidation.phone(request.phone) ??
         BookingValidation.seats(request.seats.toString(), trip.remainingSeats);
-    if (error != null) throw ApiException(error);
+    if (error != null) {
+      throw ApiException(error, available: trip.remainingSeats);
+    }
     if (trip.route.id == bookingFailureRoute.id ||
         trip.route.id == bookingFailureRoute.reversed.id) {
-      throw const ApiException(
-        'Could not confirm your booking. No seats were reserved.',
-      );
+      throw const ApiException(AppIssue.reservationFailed);
     }
     final booking = Booking(
       id: 'TDB${1001 + _bookings.length}',
@@ -138,15 +139,13 @@ class MockApiService implements ApiService {
   Future<Booking> cancelBooking(String bookingId) =>
       Future<Booking>.delayed(cancellationDelay, () {
         if (bookingId == cancellationFailureId) {
-          throw const ApiException(
-            'Your booking is still confirmed. No seats were released.',
-          );
+          throw const ApiException(AppIssue.stillConfirmed);
         }
         if (bookingId == departedBookingId) throw const TripDepartedException();
         final booking = _bookings[bookingId];
-        if (booking == null) throw const ApiException('Unknown booking.');
+        if (booking == null) throw const ApiException(AppIssue.unknownBooking);
         if (booking.cancelled) {
-          throw const ApiException('Booking already cancelled.');
+          throw const ApiException(AppIssue.alreadyCancelled);
         }
         if (!booking.departure.isAfter(_now())) {
           throw const TripDepartedException();

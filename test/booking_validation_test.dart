@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tdb_shuttle_mobile/l10n/generated/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:tdb_shuttle_mobile/api/mock_api_service.dart';
@@ -40,6 +41,8 @@ void main() {
   ) async {
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: BlocProvider(
             create: (_) => BookingBloc(BookingRepository(MockApiService())),

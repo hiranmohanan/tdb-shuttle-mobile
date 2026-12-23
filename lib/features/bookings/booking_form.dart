@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../l10n/localization.dart';
 import '../trips/data/trip.dart';
 import 'bloc/booking_bloc.dart';
+import 'booking_dialog.dart';
 import 'data/booking.dart';
 import 'data/booking_validation.dart';
 import 'mobile_number_field.dart';
@@ -41,7 +43,9 @@ class _BookingFormState extends State<BookingForm> {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.strings;
     final trip = widget.trip;
+    final separateLabel = context.separateFieldLabels;
     return BlocConsumer<BookingBloc, BookingState>(
       listenWhen: (_, state) =>
           state.changed &&
@@ -63,31 +67,28 @@ class _BookingFormState extends State<BookingForm> {
             !state.busy &&
             !state.changed;
         final departed = failed && state.tripDeparted;
-        return AlertDialog(
-          scrollable: true,
-          title: Text(trip.route.label),
+        return BookingDialog(
+          title: Text(l.routeLabel(trip.route)),
           content: Form(
             key: _form,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  '${MaterialLocalizations.of(context).formatMediumDate(trip.departure)} · ${TimeOfDay.fromDateTime(trip.departure).format(context)}',
-                ),
+                Text(context.tripTime(trip.departure)),
                 const SizedBox(height: 4),
-                Text(
-                  '${trip.remainingSeats} of ${trip.capacity} seats available',
-                ),
+                Text(l.availability(trip.remainingSeats, trip.capacity)),
                 const SizedBox(height: 20),
+                if (separateLabel) Text(l.pilgrimName),
                 TextFormField(
                   enabled: !state.busy,
                   autovalidateMode: AutovalidateMode.onUserInteraction,
-                  decoration: const InputDecoration(
-                    errorMaxLines: 3,
-                    labelText: 'Pilgrim name',
+                  decoration: InputDecoration(
+                    errorMaxLines: 12,
+                    labelText: separateLabel ? null : l.pilgrimName,
                   ),
                   textCapitalization: TextCapitalization.words,
-                  validator: BookingValidation.name,
+                  validator: (value) =>
+                      l.validation(BookingValidation.name(value)),
                   onSaved: (value) => name = value!.trim(),
                 ),
                 const SizedBox(height: 16),
@@ -96,17 +97,22 @@ class _BookingFormState extends State<BookingForm> {
                   onSaved: (value) => phone = value,
                 ),
                 const SizedBox(height: 16),
+                if (separateLabel) Text(l.seats(trip.remainingSeats)),
                 TextFormField(
                   enabled: !state.busy,
                   autovalidateMode: AutovalidateMode.onUserInteraction,
                   initialValue: '1',
                   keyboardType: TextInputType.number,
                   decoration: InputDecoration(
-                    errorMaxLines: 3,
-                    labelText: 'Seats (1–${trip.remainingSeats})',
+                    errorMaxLines: 12,
+                    labelText: separateLabel
+                        ? null
+                        : l.seats(trip.remainingSeats),
                   ),
-                  validator: (value) =>
-                      BookingValidation.seats(value, trip.remainingSeats),
+                  validator: (value) => l.validation(
+                    BookingValidation.seats(value, trip.remainingSeats),
+                    available: trip.remainingSeats,
+                  ),
                   onSaved: (value) => seats = int.parse(value!.trim()),
                 ),
                 if (failed) const SizedBox(height: 12),
@@ -117,13 +123,13 @@ class _BookingFormState extends State<BookingForm> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Booking failed',
+                          l.bookingFailed,
                           style: TextStyle(
                             color: Theme.of(context).colorScheme.error,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        Text(state.message!),
+                        Text(state.message!(context.strings)),
                       ],
                     ),
                   ),
@@ -133,17 +139,17 @@ class _BookingFormState extends State<BookingForm> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: Text(departed ? 'View trips' : 'Back'),
+              child: Text(departed ? l.viewTrips : l.back),
             ),
             if (!departed)
               FilledButton(
                 onPressed: state.busy ? null : _submit,
                 child: Text(
                   state.busy
-                      ? 'Booking…'
+                      ? l.booking
                       : failed
-                      ? 'Retry'
-                      : 'Confirm booking',
+                      ? l.retry
+                      : l.confirm,
                 ),
               ),
           ],
