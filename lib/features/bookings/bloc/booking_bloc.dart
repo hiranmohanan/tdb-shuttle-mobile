@@ -1,3 +1,4 @@
+import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../api/api_service.dart';
@@ -9,6 +10,7 @@ class BookingState {
     this.phone,
     this.bookings = const [],
     this.busy = false,
+    this.submittingTripId,
     this.message,
     this.changed = false,
     this.tripDeparted = false,
@@ -16,6 +18,7 @@ class BookingState {
   final String? phone;
   final List<Booking> bookings;
   final bool busy;
+  final String? submittingTripId;
   final String? message;
   final bool changed;
   final bool tripDeparted;
@@ -42,7 +45,9 @@ final class BookingCancellationRequested extends BookingEvent {
 
 class BookingBloc extends Bloc<BookingEvent, BookingState> {
   BookingBloc(this._repository) : super(const BookingState()) {
-    on<BookingEvent>(_onEvent);
+    on<BookingSubmitted>(_onEvent, transformer: droppable());
+    on<BookingsRequested>(_onEvent);
+    on<BookingCancellationRequested>(_onEvent);
   }
 
   final BookingRepository _repository;
@@ -50,7 +55,14 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
   Future<void> _onEvent(BookingEvent event, Emitter<BookingState> emit) async {
     if (state.busy) return;
     emit(
-      BookingState(phone: state.phone, bookings: state.bookings, busy: true),
+      BookingState(
+        phone: state.phone,
+        bookings: state.bookings,
+        busy: true,
+        submittingTripId: event is BookingSubmitted
+            ? event.request.tripId
+            : null,
+      ),
     );
     try {
       switch (event) {
@@ -58,6 +70,8 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
           final bookings = await _repository.getBookings(phone);
           emit(BookingState(phone: phone, bookings: bookings));
         case BookingSubmitted(:final request):
+          await Future<void>.delayed(const Duration(seconds: 2));
+          if (emit.isDone || isClosed) return;
           final booking = await _repository.createBooking(request);
           emit(
             BookingState(

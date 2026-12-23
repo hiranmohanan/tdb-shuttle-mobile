@@ -71,7 +71,10 @@ class _BookingFormState extends State<BookingForm> {
         ),
         FilledButton(
           onPressed: () {
-            if (!_form.currentState!.validate()) return;
+            if (ModalRoute.isCurrentOf(context) != true ||
+                !_form.currentState!.validate()) {
+              return;
+            }
             _form.currentState!.save();
             Navigator.pop(
               context,

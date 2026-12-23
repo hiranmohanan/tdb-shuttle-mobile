@@ -13,7 +13,7 @@ class TripsView extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.watch<TripBloc>().state;
     final bloc = context.read<TripBloc>();
-    final busy = context.select((BookingBloc b) => b.state.busy);
+    final booking = context.watch<BookingBloc>().state;
     final route = state.route;
     final isToday = DateUtils.isSameDay(state.date, DateTime.now());
     final dates = MaterialLocalizations.of(context);
@@ -129,7 +129,7 @@ class TripsView extends StatelessWidget {
                 '${trip.remainingSeats} of ${trip.capacity} seats available',
               ),
               trailing: FilledButton(
-                onPressed: busy || trip.remainingSeats == 0
+                onPressed: booking.busy || trip.remainingSeats == 0
                     ? null
                     : () async {
                         final request = await showDialog<BookingRequest>(
@@ -142,7 +142,15 @@ class TripsView extends StatelessWidget {
                           );
                         }
                       },
-                child: Text(trip.remainingSeats == 0 ? 'Full' : 'Book'),
+                child: booking.submittingTripId == trip.id
+                    ? const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          semanticsLabel: 'Booking seats',
+                        ),
+                      )
+                    : Text(trip.remainingSeats == 0 ? 'Full' : 'Book'),
               ),
             ),
       ],
