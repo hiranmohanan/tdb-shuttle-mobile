@@ -10,6 +10,8 @@ class BookingState {
     this.phone,
     this.bookings = const [],
     this.busy = false,
+    this.cancelling = false,
+    this.showCancellationProgress = false,
     this.submission,
     this.message,
     this.changed = false,
@@ -18,6 +20,8 @@ class BookingState {
   final String? phone;
   final List<Booking> bookings;
   final bool busy;
+  final bool cancelling;
+  final bool showCancellationProgress;
   final BookingRequest? submission;
   final String? message;
   final bool changed;
@@ -45,72 +49,133 @@ final class BookingCancellationRequested extends BookingEvent {
 
 class BookingBloc extends Bloc<BookingEvent, BookingState> {
   BookingBloc(this._repository) : super(const BookingState()) {
-    on<BookingSubmitted>(_onEvent, transformer: droppable());
-    on<BookingsRequested>(_onEvent);
-    on<BookingCancellationRequested>(_onEvent);
+    on<BookingSubmitted>(_submit, transformer: droppable());
+    on<BookingsRequested>(_load);
+    on<BookingCancellationRequested>(_cancel);
   }
 
   final BookingRepository _repository;
+  // Keep the latest server list intact until cancellation succeeds. A refresh
+  // can return a pre-cancellation snapshot even after the mutation completes.
+  List<Booking> _results = const [];
+  final _pending = <String>{};
+  final _pendingAtRefresh = <String>{};
+  final _cancelled = <String>{};
 
-  Future<void> _onEvent(BookingEvent event, Emitter<BookingState> emit) async {
+  BookingState _snapshot({
+    String? phone,
+    bool busy = false,
+    String? message,
+    bool changed = false,
+    BookingRequest? submission,
+    bool tripDeparted = false,
+  }) => BookingState(
+    phone: phone ?? state.phone,
+    bookings: [
+      for (final booking in _results)
+        if (!booking.cancelled &&
+            !_pending.contains(booking.id) &&
+            !_cancelled.contains(booking.id))
+          booking,
+    ],
+    cancelling: _pending.isNotEmpty,
+    showCancellationProgress: _results.any(
+      (booking) =>
+          _pending.contains(booking.id) &&
+          _pendingAtRefresh.contains(booking.id),
+    ),
+    busy: busy,
+    message: message,
+    changed: changed,
+    submission: submission,
+    tripDeparted: tripDeparted,
+  );
+
+  String _reason(Object error) =>
+      error is ApiException ? error.message : 'Please try again.';
+
+  Future<void> _load(
+    BookingsRequested event,
+    Emitter<BookingState> emit,
+  ) async {
     if (state.busy) return;
-    emit(
-      BookingState(
-        phone: state.phone,
-        bookings: state.bookings,
-        busy: true,
-        submission: event is BookingSubmitted ? event.request : null,
-      ),
-    );
+    _pendingAtRefresh
+      ..clear()
+      ..addAll(_pending);
+    emit(_snapshot(busy: true));
     try {
-      switch (event) {
-        case BookingsRequested(:final phone):
-          final bookings = await _repository.getBookings(phone);
-          emit(BookingState(phone: phone, bookings: bookings));
-        case BookingSubmitted(:final request):
-          await Future<void>.delayed(const Duration(seconds: 2));
-          if (emit.isDone || isClosed) return;
-          final booking = await _repository.createBooking(request);
-          emit(
-            BookingState(
-              submission: request,
-              phone: request.phone,
-              bookings: [booking],
-              message: 'Booking ${booking.id} confirmed.',
-              changed: true,
-            ),
-          );
-          if (!isClosed) add(BookingsRequested(request.phone));
-        case BookingCancellationRequested(:final bookingId):
-          final cancelled = await _repository.cancelBooking(bookingId);
-          emit(
-            BookingState(
-              phone: state.phone,
-              bookings: [
-                for (final b in state.bookings)
-                  b.id == bookingId ? cancelled : b,
-              ],
-              message: 'Booking $bookingId cancelled. Seats released.',
-              changed: true,
-            ),
-          );
-      }
+      _results = await _repository.getBookings(event.phone);
+      emit(_snapshot(phone: event.phone));
     } catch (error) {
-      final reason = error is ApiException
-          ? error.message
-          : 'Please try again.';
+      emit(_snapshot(message: _reason(error)));
+    }
+  }
+
+  Future<void> _submit(
+    BookingSubmitted event,
+    Emitter<BookingState> emit,
+  ) async {
+    if (state.busy || _pending.isNotEmpty) return;
+    final request = event.request;
+    emit(_snapshot(busy: true, submission: request));
+    try {
+      await Future<void>.delayed(const Duration(seconds: 2));
+      if (emit.isDone || isClosed) return;
+      final booking = await _repository.createBooking(request);
+      _results = [booking];
       emit(
-        BookingState(
-          phone: state.phone,
-          bookings: state.bookings,
-          submission: event is BookingSubmitted ? event.request : null,
-          tripDeparted:
-              event is BookingSubmitted && error is TripDepartedException,
-          message: event is BookingCancellationRequested
-              ? 'Cancellation failed for ${event.bookingId}. $reason'
-              : reason,
+        _snapshot(
+          submission: request,
+          phone: request.phone,
+          message: 'Booking ${booking.id} confirmed.',
+          changed: true,
+        ),
+      );
+      if (!isClosed) add(BookingsRequested(request.phone));
+    } catch (error) {
+      emit(
+        _snapshot(
+          submission: request,
+          tripDeparted: error is TripDepartedException,
+          message: _reason(error),
         ),
       );
     }
+  }
+
+  Future<void> _cancel(
+    BookingCancellationRequested event,
+    Emitter<BookingState> emit,
+  ) async {
+    final id = event.bookingId;
+    if ((state.busy && state.submission != null) ||
+        !state.bookings.any((b) => b.id == id) ||
+        !_pending.add(id)) {
+      return;
+    }
+    // A retry of a failed cancellation starts silently as well.
+    _pendingAtRefresh.remove(id);
+    emit(_snapshot(busy: state.busy));
+    try {
+      await _repository.cancelBooking(id);
+      _cancelled.add(id);
+    } catch (error) {
+      _pending.remove(id);
+      emit(
+        _snapshot(
+          busy: state.busy,
+          message: 'Cancellation failed for $id. ${_reason(error)}',
+        ),
+      );
+      return;
+    }
+    _pending.remove(id);
+    emit(
+      _snapshot(
+        busy: state.busy,
+        message: 'Booking $id cancelled. Seats released.',
+        changed: true,
+      ),
+    );
   }
 }

@@ -128,7 +128,10 @@ class TripsView extends StatelessWidget {
                 '${trip.remainingSeats} of ${trip.capacity} seats available',
               ),
               trailing: FilledButton(
-                onPressed: booking.busy || trip.remainingSeats == 0
+                onPressed:
+                    booking.busy ||
+                        booking.cancelling ||
+                        trip.remainingSeats == 0
                     ? null
                     : () {
                         final bookingBloc = context.read<BookingBloc>();

@@ -104,4 +104,4 @@ In **My bookings**, enter `987654322` after the fixed +91 prefix and tap **Find 
 
 - The ride three calendar days ahead always fails cancellation. Confirm the error says the booking remains confirmed.
 - The most recent scheduled departure shows **Departed** and has no cancellation button.
-- For a successful cancellation, book a future trip using a normal ten-digit number, then cancel it in **My bookings**. Check the success message, **Cancelled** status and restored seat count.
+- For a successful cancellation, book a future trip using a normal ten-digit number, then cancel it in **My bookings**. The row disappears immediately. Only a refresh during the two-second request shows **Cancelling booking…**. The row stays hidden on success and returns on failure. Check the success message and restored seat count.
